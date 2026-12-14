@@ -1,0 +1,31 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTagCounts } from '@/lib/posts';
+
+const tags = await getTagCounts();
+---
+
+<BaseLayout title="标签" description="全部文章标签">
+  <div class="mb-4 px-1">
+    <h1 class="page-heading font-title text-[1.55rem]">标签</h1>
+    <p class="meta-text mt-1 text-sm tabular-nums text-black/62 dark:text-white/62">
+      共 {tags.length} 个标签
+    </p>
+  </div>
+  <div class="flex flex-col gap-3">
+    {
+      tags.map(({ tag, count }) => (
+        <a href={`/tags/${encodeURIComponent(tag)}/`} class="block">
+          <div class="surface-card post-card-surface flex w-full items-center justify-between rounded-lg border p-4">
+            <span class="before:mr-0.5 before:text-black/40 before:content-['#'] dark:before:text-white/40">
+              {tag.replace(/^#+/, '')}
+            </span>
+            <span class="text-sm tabular-nums text-black/60 dark:text-white/60">
+              {count} 篇
+            </span>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,395 @@
+---
+import { SITE } from '@/config';
+import { getTagCounts } from '@/lib/posts';
+
+const hotTags = (await getTagCounts()).slice(0, 8);
+---
+
+<div
+  id="cmd-search-backdrop"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="搜索文章"
+  data-site-title={SITE.title}
+  data-pagefind-ignore
+  class="fixed inset-0 z-[80] hidden items-start justify-center bg-black/45 px-4 pt-[10vh] backdrop-blur-xs transition-opacity duration-150 sm:pt-[12vh]"
+>
+  <div
+    id="cmd-search-panel"
+    class="flex max-h-[76vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border bg-white text-black shadow-2xl dark:bg-[#0a0a0a] dark:text-white"
+  >
+    <!-- 顶部搜索输入栏 -->
+    <div class="flex items-center gap-3 border-b px-4 py-3">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-4.5 shrink-0 text-black/45 dark:text-white/45"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+
+      <input
+        id="cmd-search-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="搜索文章标题或正文内容…"
+        class="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-black outline-none placeholder:text-black/40 dark:text-white dark:placeholder:text-white/40"
+      />
+
+      <button
+        id="cmd-search-clear"
+        type="button"
+        aria-label="清空输入"
+        class="hidden cursor-pointer rounded p-1 text-black/45 hover:bg-black/5 hover:text-black dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+          <path
+            d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
+          ></path>
+        </svg>
+      </button>
+
+      <button
+        id="cmd-search-close"
+        type="button"
+        aria-label="关闭搜索"
+        class="cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[0.6875rem] text-black/50 transition-colors hover:border-black/40 hover:text-black dark:text-white/50 dark:hover:border-white/40 dark:hover:text-white"
+      >
+        ESC
+      </button>
+    </div>
+
+    <!-- 主体内容区（默认空态 / 搜索结果态） -->
+    <div id="cmd-search-body" class="flex-1 overflow-y-auto p-2">
+      <!-- 空态：快捷标签 + 提示 -->
+      <div id="cmd-search-empty" class="px-3 py-5">
+        <div class="text-xs font-medium text-black/45 dark:text-white/45">快捷按标签浏览</div>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          {
+            hotTags.map(({ tag }) => (
+              <a
+                href={`/tags/${encodeURIComponent(tag)}/`}
+                class="cmd-quick-tag rounded-md border px-2.5 py-1 text-xs text-black/65 transition-colors hover:border-black/40 hover:text-black dark:text-white/65 dark:hover:border-white/40 dark:hover:text-white"
+              >
+                #{tag.replace(/^#+/, '')}
+              </a>
+            ))
+          }
+        </div>
+        <p class="mt-5 text-xs text-black/40 dark:text-white/40">
+          支持中英文全文检索。
+        </p>
+      </div>
+
+      <!-- 结果容器 -->
+      <div id="cmd-search-results" class="hidden space-y-1"></div>
+    </div>
+
+    <!-- 底部快捷键提示栏 -->
+    <div
+      class="flex items-center justify-between border-t bg-black/[0.02] px-4 py-2 text-[0.6875rem] text-black/45 dark:bg-white/[0.02] dark:text-white/45"
+    >
+      <div class="hidden items-center gap-3 sm:flex">
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border px-1 py-0.5 font-mono text-[0.625rem]">↑</kbd>
+          <kbd class="rounded border px-1 py-0.5 font-mono text-[0.625rem]">↓</kbd>
+          <span>选择</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border px-1 py-0.5 font-mono text-[0.625rem]">↵</kbd>
+          <span>打开</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border px-1 py-0.5 font-mono text-[0.625rem]">ESC</kbd>
+          <span>关闭</span>
+        </span>
+      </div>
+      <span id="cmd-search-status" class="tabular-nums">Pagefind 静态索引</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface PagefindResultData {
+    url: string;
+    excerpt: string;
+    meta?: { title?: string };
+  }
+
+  interface PagefindSearchItem {
+    data: () => Promise<PagefindResultData>;
+  }
+
+  interface PagefindModule {
+    init?: () => Promise<void>;
+    search: (query: string) => Promise<{ results: PagefindSearchItem[] }>;
+  }
+
+  let pfInstance: PagefindModule | null = null;
+  let pfLoadFailed = false;
+
+  async function ensurePagefind(): Promise<PagefindModule | null> {
+    if (pfInstance) return pfInstance;
+    if (pfLoadFailed) return null;
+    try {
+      const pfUrl = '/pagefind/pagefind.js';
+      const mod = (await import(/* @vite-ignore */ pfUrl)) as PagefindModule;
+      if (typeof mod.init === 'function') {
+        await mod.init();
+      }
+      pfInstance = mod;
+      return pfInstance;
+    } catch {
+      pfLoadFailed = true;
+      return null;
+    }
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /** 只保留 Pagefind 摘要里的 <mark> 高亮标签，过滤其他任何 HTML */
+  function sanitizeExcerpt(raw: string): string {
+    const escaped = escapeHtml(raw);
+    return escaped
+      .replace(/&lt;mark&gt;/g, '<mark class="search-mark">')
+      .replace(/&lt;\/mark&gt;/g, '</mark>');
+  }
+
+  let searchController: AbortController | null = null;
+
+  function initCommandSearch() {
+    searchController?.abort();
+    searchController = new AbortController();
+    const { signal } = searchController;
+    const backdrop = document.getElementById('cmd-search-backdrop');
+    const panel = document.getElementById('cmd-search-panel');
+    const input = document.getElementById('cmd-search-input') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('cmd-search-clear');
+    const closeBtn = document.getElementById('cmd-search-close');
+    const emptyEl = document.getElementById('cmd-search-empty');
+    const resultsEl = document.getElementById('cmd-search-results');
+    const statusEl = document.getElementById('cmd-search-status');
+    const openBtn = document.getElementById('open-search-btn');
+
+    if (!backdrop || !panel || !input || !resultsEl || !emptyEl || !statusEl) return;
+
+    let selectedIdx = -1;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let querySeq = 0;
+
+    const getResultLinks = () =>
+      Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('a[data-search-item]'));
+
+    const updateSelection = (idx: number) => {
+      const links = getResultLinks();
+      if (!links.length) {
+        selectedIdx = -1;
+        return;
+      }
+      selectedIdx = ((idx % links.length) + links.length) % links.length;
+      links.forEach((el, i) => {
+        el.classList.toggle('cmd-result-active', i === selectedIdx);
+      });
+      links[selectedIdx]?.scrollIntoView({ block: 'nearest' });
+    };
+
+    const resetToEmpty = () => {
+      emptyEl.classList.remove('hidden');
+      resultsEl.classList.add('hidden');
+      resultsEl.innerHTML = '';
+      clearBtn?.classList.add('hidden');
+      statusEl.textContent = 'Pagefind 静态索引';
+      selectedIdx = -1;
+    };
+
+    const openModal = () => {
+      backdrop.hidden = false;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => input.focus());
+      ensurePagefind();
+    };
+
+    const closeModal = () => {
+      backdrop.hidden = true;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      document.body.style.overflow = '';
+    };
+
+    const runSearch = async (rawQuery: string) => {
+      const query = rawQuery.trim();
+      const seq = ++querySeq;
+      clearBtn?.classList.toggle('hidden', query.length === 0);
+
+      if (!query) {
+        resetToEmpty();
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      resultsEl.classList.remove('hidden');
+      statusEl.textContent = '检索中…';
+
+      const pf = await ensurePagefind();
+      if (seq !== querySeq) return;
+
+      if (!pf) {
+        resultsEl.innerHTML =
+          '<div class="px-4 py-8 text-center text-sm text-black/55 dark:text-white/55">搜索索引尚未生成，请先运行一次 <code class="rounded border px-1.5 py-0.5 text-xs">npm run build</code>。</div>';
+        statusEl.textContent = '索引未就绪';
+        return;
+      }
+
+      const search = await pf.search(query);
+      if (seq !== querySeq) return;
+
+      const topSlice = search.results.slice(0, 12);
+      const items = await Promise.all(topSlice.map((r) => r.data()));
+      if (seq !== querySeq) return;
+
+      if (items.length === 0) {
+        resultsEl.innerHTML = `<div class="px-4 py-10 text-center text-sm text-black/50 dark:text-white/50">没有找到与「<span class="text-black dark:text-white">${escapeHtml(query)}</span>」相关的文章</div>`;
+        statusEl.textContent = '0 条结果';
+        selectedIdx = -1;
+        return;
+      }
+
+      const siteTitle = backdrop?.dataset.siteTitle || '';
+      const titleSuffixRe = siteTitle
+        ? new RegExp(`\\s*\\|\\s*${siteTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`)
+        : null;
+
+      resultsEl.innerHTML = items
+        .map((item, idx) => {
+          const rawTitle = item.meta?.title || item.url;
+          const cleanTitle = titleSuffixRe ? rawTitle.replace(titleSuffixRe, '') : rawTitle;
+          const excerptHtml = sanitizeExcerpt(item.excerpt || '');
+          return `
+            <a
+              href="${escapeHtml(item.url)}"
+              data-search-item="${idx}"
+              class="cmd-result-item group block rounded-lg px-3.5 py-2.5 transition-colors hover:bg-black/[0.045] dark:hover:bg-white/[0.06]"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="size-4 shrink-0 text-black/35 dark:text-white/35">
+                    <path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Z" clip-rule="evenodd" />
+                  </svg>
+                  <span class="truncate text-sm font-medium text-black dark:text-white">${escapeHtml(cleanTitle)}</span>
+                </div>
+                <span class="shrink-0 text-xs text-black/30 opacity-0 transition-opacity group-hover:opacity-100 dark:text-white/30">↵</span>
+              </div>
+              <p class="mt-1 line-clamp-2 pl-6 text-xs leading-relaxed text-black/55 dark:text-white/55">${excerptHtml}</p>
+            </a>
+          `;
+        })
+        .join('');
+
+      statusEl.textContent = `找到 ${search.results.length} 条结果`;
+      updateSelection(0);
+
+      getResultLinks().forEach((link, i) => {
+        link.addEventListener('mouseenter', () => updateSelection(i));
+        link.addEventListener('click', () => closeModal());
+      });
+    };
+
+    openBtn?.addEventListener('click', openModal, { signal });
+    closeBtn?.addEventListener('click', closeModal, { signal });
+    backdrop.addEventListener(
+      'click',
+      (e) => {
+        if (e.target === backdrop) closeModal();
+      },
+      { signal },
+    );
+    clearBtn?.addEventListener(
+      'click',
+      () => {
+        input.value = '';
+        resetToEmpty();
+        input.focus();
+      },
+      { signal },
+    );
+
+    backdrop.querySelectorAll('.cmd-quick-tag').forEach((tagLink) => {
+      tagLink.addEventListener('click', () => closeModal(), { signal });
+    });
+
+    input.addEventListener(
+      'input',
+      () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => runSearch(input.value), 120);
+      },
+      { signal },
+    );
+
+    input.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          updateSelection(selectedIdx + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          updateSelection(selectedIdx - 1);
+        } else if (e.key === 'Enter' && selectedIdx >= 0) {
+          const active = getResultLinks()[selectedIdx];
+          if (active) {
+            e.preventDefault();
+            active.click();
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModal();
+        }
+      },
+      { signal },
+    );
+
+    const onGlobalKey = (e: KeyboardEvent) => {
+      const isOpen = !backdrop.classList.contains('hidden');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closeModal();
+        else openModal();
+      } else if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        closeModal();
+      }
+    };
+
+    window.addEventListener('keydown', onGlobalKey, { signal });
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        closeModal();
+        searchController?.abort();
+      },
+      { once: true, signal },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initCommandSearch);
+</script>

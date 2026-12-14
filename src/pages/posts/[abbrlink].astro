@@ -1,0 +1,57 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostDetail from '@/components/PostDetail.astro';
+import { getPublicRawPosts, countWords, extractSummary, hasLatexMath } from '@/lib/posts';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const publicPosts = await getPublicRawPosts();
+  return publicPosts.map((post, idx) => {
+    const prev = idx > 0 ? publicPosts[idx - 1] : undefined;
+    const next = idx < publicPosts.length - 1 ? publicPosts[idx + 1] : undefined;
+    return {
+      params: { abbrlink: post.data.abbrlink },
+      props: {
+        post,
+        prevPost: prev
+          ? { title: prev.data.title, url: `/posts/${prev.data.abbrlink}/` }
+          : undefined,
+        nextPost: next
+          ? { title: next.data.title, url: `/posts/${next.data.abbrlink}/` }
+          : undefined,
+      },
+    };
+  });
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const wordCount = countWords(post.body);
+const description = post.data.description?.trim() || extractSummary(post.body, 150);
+const hasMath = hasLatexMath(post.body);
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={description}
+  ogImage={post.data.cover || undefined}
+  headings={headings}
+  hasMath={hasMath}
+>
+  <PostDetail
+    title={post.data.title}
+    abbrlink={post.data.abbrlink}
+    date={post.data.date}
+    updated={post.data.updated}
+    tags={post.data.tags}
+    cover={post.data.cover || undefined}
+    wordCount={wordCount}
+    prevPost={prevPost}
+    nextPost={nextPost}
+    copyright={post.data.copyright}
+  >
+    <Content />
+  </PostDetail>
+</BaseLayout>

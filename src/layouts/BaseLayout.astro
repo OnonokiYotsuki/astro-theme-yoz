@@ -1,0 +1,1043 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import type { MarkdownHeading } from 'astro';
+import { SITE } from '@/config';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import AuthorCard from '@/components/AuthorCard.astro';
+import TocCard from '@/components/TocCard.astro';
+import SearchModal from '@/components/SearchModal.astro';
+import FloatingControls from '@/components/FloatingControls.astro';
+import '@/styles/latin-fonts.css';
+import fontManifest from '@/generated/font-manifest.json';
+import '@/styles/global.css';
+
+const cjkFontHref =
+  SITE.appearance.typography === 'editorial'
+    ? fontManifest.editorialCss
+    : SITE.appearance.typography === 'modern'
+      ? fontManifest.sansCss
+      : null;
+const cjkFallbackHref =
+  SITE.appearance.typography === 'editorial'
+    ? fontManifest.editorialFallbackCss
+    : SITE.appearance.typography === 'modern'
+      ? fontManifest.sansFallbackCss
+      : null;
+const fm = fontManifest as typeof fontManifest & {
+  serifExtPreload?: string;
+  sansExtPreload?: string;
+};
+const serifSubsetPreload =
+  SITE.appearance.typography === 'editorial' ? fm.serifPreload : '';
+const extFontPreloads =
+  SITE.appearance.typography === 'editorial'
+    ? [fm.serifExtPreload, fm.sansExtPreload].filter((u): u is string => Boolean(u))
+    : SITE.appearance.typography === 'modern'
+      ? [fm.sansExtPreload].filter((u): u is string => Boolean(u))
+      : [];
+const extFontsAttr = extFontPreloads.length > 0 ? extFontPreloads.join(',') : undefined;
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  headings?: MarkdownHeading[];
+  noindex?: boolean;
+  fullWidth?: boolean;
+  preconnectOrigins?: string[];
+  hasMath?: boolean;
+  /** 仅在可能出现子集外生僻字的页面（如追番动态 Tab）按需加载词频兜底分片 */
+  loadFontFallback?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  ogImage,
+  headings = [],
+  noindex = false,
+  fullWidth = false,
+  preconnectOrigins = [],
+  hasMath = false,
+  loadFontFallback = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).href;
+const lightboxMode = SITE.features.lightbox;
+const visibleHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 4);
+const hasRightToc = SITE.features.toc && visibleHeadings.length > 0;
+const isDesktopScaledUp = SITE.appearance.desktopScale > 100;
+const desktopTocBreakpointClass = isDesktopScaledUp
+  ? 'min-[1580px]:block min-[1680px]:left-[calc(100%+1.5rem)] min-[1680px]:w-52'
+  : 'min-[1440px]:block 2xl:left-[calc(100%+1.5rem)] 2xl:w-52';
+const configuredHosts = SITE.features.imagePreconnectHosts || [];
+const coverOrigin = (() => {
+  if (!SITE.features.showPostCover || !ogImage || !/^https?:\/\//i.test(ogImage)) return null;
+  try {
+    return new URL(ogImage).origin;
+  } catch {
+    return null;
+  }
+})();
+const origins = Array.from(
+  new Set([
+    ...configuredHosts,
+    ...(coverOrigin ? [coverOrigin] : []),
+    ...preconnectOrigins,
+  ]),
+);
+---
+
+<!doctype html>
+<html
+  lang={SITE.lang}
+  class="is-preload"
+  data-light-theme={SITE.appearance.lightTheme}
+  data-typography={SITE.appearance.typography}
+  data-smooth-scroll={SITE.appearance.smoothScroll ? 'on' : 'off'}
+  data-motion={SITE.appearance.subtleMotion ? 'on' : 'off'}
+  data-page-transition={SITE.appearance.pageTransition}
+  data-scale={String(SITE.appearance.desktopScale)}
+  data-lightbox={lightboxMode === false ? 'off' : lightboxMode}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href={SITE.favicon} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    {origins.map((origin) => <link rel="preconnect" href={origin} />)}
+    {
+      serifSubsetPreload && (
+        <link rel="preload" href={serifSubsetPreload} as="font" type="font/woff2" crossorigin />
+      )
+    }
+    {
+      cjkFontHref && (
+        <>
+          <link
+            rel="preload"
+            href={cjkFontHref}
+            as="style"
+            data-astro-transition-persist="cjk-fonts-preload"
+          />
+          <link
+            rel="stylesheet"
+            href={cjkFontHref}
+            media="print"
+            onload="this.onload=null;this.media='all'"
+            data-cjk-fonts
+            data-ext-fonts={extFontsAttr}
+            data-astro-transition-persist="cjk-fonts-css"
+          />
+          <noscript>
+            <link rel="stylesheet" href={cjkFontHref} />
+          </noscript>
+        </>
+      )
+    }
+    {
+      loadFontFallback && cjkFallbackHref && (
+        <>
+          <link
+            rel="stylesheet"
+            href={cjkFallbackHref}
+            media="print"
+            onload="this.onload=null;this.media='all'"
+            data-cjk-fonts
+            data-cjk-fonts-fallback
+            data-astro-transition-persist="cjk-fonts-fallback-css"
+          />
+          <noscript>
+            <link rel="stylesheet" href={cjkFallbackHref} />
+          </noscript>
+        </>
+      )
+    }
+    {hasMath && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
+    <meta
+      name="theme-color"
+      content={SITE.appearance.lightTheme === 'paper' ? '#f7f7f5' : '#ffffff'}
+      media="(prefers-color-scheme: light)"
+    />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    {noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+    <!-- 关键内联防闪样式：外部 CSS 未到达/失败时锁定 [hidden]、进度条、底色、滚动条槽位、默认链接色与 SVG 上限 -->
+    <style is:inline data-astro-transition-persist="critical-inline-css">
+      [hidden] { display: none !important; }
+      html.is-preload *, html.is-preload *::before, html.is-preload *::after { transition: none !important; }
+      #nav-progress-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        height: 2px;
+        pointer-events: none;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        opacity: 0;
+        background-color: #2f577a;
+        box-shadow: 0 0 8px rgba(47, 87, 122, 0.35);
+        will-change: transform, opacity;
+      }
+      html.dark #nav-progress-bar {
+        background-color: #7da6ca;
+        box-shadow: 0 0 8px rgba(125, 166, 202, 0.45);
+      }
+      @layer base {
+        html { background-color: #f7f7f5; color: #18181b; scrollbar-gutter: stable; }
+        html[data-light-theme="pure"] { background-color: #ffffff; color: #000000; }
+        html.dark { background-color: #000000; color: #f5f5f7; }
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; height: auto; }
+        svg { max-width: 100%; }
+        @media (min-width: 768px) {
+          html[data-scale="105"] { font-size: 105%; }
+          html[data-scale="110"] { font-size: 110%; }
+          html[data-scale="115"] { font-size: 115%; }
+        }
+        @media (max-width: 767px) {
+          header nav[aria-label="主导航"] { display: none; }
+        }
+      }
+    </style>
+
+    <!-- 统一内联核心守护脚本（零额外 HTTP 请求）：暗色防闪 + O(1) 样式弱网自愈 + 单链 hover 内存缓存 + 10s 超时降级 + 延迟细进度条 + 空闲 ext 字体预热 -->
+    <script is:inline>
+      (function () {
+        var NAV_TIMEOUT_MS = 10000;
+        var BAR_DELAY_MS = 160;
+        var MAX_CSS_RETRY = 3;
+        var HTML_CACHE_TTL = 180000; // 3 分钟公开页面内存缓存（刷新即清空）
+        var HTML_CACHE_MAX = 24;
+        var HOVER_DELAY_MS = 80;
+
+        function syncDark(root) {
+          var target = root || document.documentElement;
+          var stored = null;
+          try {
+            stored = localStorage.getItem('user-color-scheme');
+          } catch (err) {
+            // ignore storage errors in restricted browsers
+          }
+          var isDark =
+            stored === 'dark' ||
+            (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          target.classList.toggle('dark', isDark);
+        }
+
+        // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）
+        function isBrokenLink(el) {
+          if (el.dataset.pending === '1') return false;
+          return el.dataset.loadFailed === '1' || !el.sheet;
+        }
+
+        function hasBrokenCriticalStylesheet() {
+          var links = document.querySelectorAll('head link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            var el = links[i];
+            if (el.hasAttribute('data-cjk-fonts')) continue;
+            if (el.media && el.media !== 'all' && el.media !== 'screen') continue;
+            if (isBrokenLink(el)) return true;
+          }
+          return false;
+        }
+
+        function activateFonts() {
+          var links = document.querySelectorAll('link[data-cjk-fonts]');
+          for (var i = 0; i < links.length; i++) {
+            var fl = links[i];
+            if (fl.media !== 'all' && fl.sheet) {
+              fl.media = 'all';
+            }
+          }
+        }
+
+        function isConstrainedNetwork() {
+          var conn = navigator.connection;
+          if (!conn) return false;
+          return Boolean(conn.saveData || /2g/.test(conn.effectiveType || ''));
+        }
+
+        // 首屏完全加载并进入空闲后，仅静默预热 2 个 1 年强缓存的 ext 字体（每会话仅一次，消除首次进文章字体闪跳）
+        function scheduleExtFontWarmup() {
+          if (window.__extFontsWarmed || navigator.onLine === false || isConstrainedNetwork()) return;
+          var run = function () {
+            if (window.__extFontsWarmed || navigator.onLine === false || isConstrainedNetwork()) return;
+            var cjkLink = document.querySelector('link[data-cjk-fonts][data-ext-fonts]');
+            if (!cjkLink) return;
+            var raw = cjkLink.getAttribute('data-ext-fonts') || '';
+            var urls = raw ? raw.split(',') : [];
+            if (!urls.length) return;
+            window.__extFontsWarmed = true;
+            for (var i = 0; i < urls.length; i++) {
+              if (urls[i]) {
+                fetch(urls[i], {
+                  mode: 'cors',
+                  credentials: 'same-origin',
+                  priority: 'low',
+                }).catch(function () {});
+              }
+            }
+          };
+          setTimeout(function () {
+            if (typeof window.requestIdleCallback === 'function') {
+              window.requestIdleCallback(run, { timeout: 3000 });
+            } else {
+              run();
+            }
+          }, 1500);
+        }
+
+        function healBrokenStylesheets() {
+          if (navigator.onLine === false) return;
+          var links = document.querySelectorAll('head link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            var el = links[i];
+            if (el.dataset.pending === '1') continue;
+            if (!isBrokenLink(el)) continue;
+            var rawHref = el.dataset.origHref || el.getAttribute('href');
+            if (!rawHref) continue;
+            var tries = Number(el.dataset.retryCount || '0');
+            if (tries >= MAX_CSS_RETRY) continue;
+            var nextTry = tries + 1;
+            var fresh = document.createElement('link');
+            fresh.rel = 'stylesheet';
+            fresh.dataset.origHref = rawHref;
+            fresh.dataset.retryCount = String(nextTry);
+            fresh.dataset.pending = '1';
+            fresh.href =
+              nextTry === 1
+                ? rawHref
+                : rawHref + (rawHref.indexOf('?') === -1 ? '?_r=' : '&_r=') + nextTry;
+            if (el.hasAttribute('data-cjk-fonts')) {
+              fresh.setAttribute('data-cjk-fonts', '');
+              var persistId = el.getAttribute('data-astro-transition-persist');
+              if (persistId) fresh.setAttribute('data-astro-transition-persist', persistId);
+              if (el.hasAttribute('data-cjk-fonts-fallback')) {
+                fresh.setAttribute('data-cjk-fonts-fallback', '');
+              }
+              var extAttr = el.getAttribute('data-ext-fonts');
+              if (extAttr) fresh.setAttribute('data-ext-fonts', extAttr);
+            }
+            (function (node) {
+              node.addEventListener(
+                'load',
+                function () {
+                  delete node.dataset.pending;
+                  delete node.dataset.loadFailed;
+                  if (node.hasAttribute('data-cjk-fonts')) node.media = 'all';
+                },
+                { once: true },
+              );
+              node.addEventListener(
+                'error',
+                function () {
+                  delete node.dataset.pending;
+                  node.dataset.loadFailed = '1';
+                },
+                { once: true },
+              );
+            })(fresh);
+            el.replaceWith(fresh);
+          }
+        }
+
+        function pruneDeadStylesheets() {
+          var links = document.querySelectorAll('head link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            var el = links[i];
+            if (el.dataset.pending === '1') continue;
+            if (isBrokenLink(el)) {
+              el.remove();
+            }
+          }
+        }
+
+        function releaseTransitions() {
+          activateFonts();
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              document.documentElement.classList.remove('is-preload');
+            });
+          });
+        }
+
+        syncDark();
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', releaseTransitions, { once: true });
+        } else {
+          releaseTransitions();
+        }
+
+        if (!window.__baseGuardBound) {
+          window.__baseGuardBound = true;
+
+          // 捕获阶段监听 <link rel="stylesheet"> 加载失败（error 事件不冒泡）
+          document.addEventListener(
+            'error',
+            function (ev) {
+              var t = ev.target;
+              if (t && t.tagName === 'LINK' && t.rel === 'stylesheet') {
+                t.dataset.loadFailed = '1';
+                delete t.dataset.pending;
+              }
+            },
+            true,
+          );
+
+          window.addEventListener('load', function () {
+            activateFonts();
+            scheduleExtFontWarmup();
+            if (navigator.onLine !== false) {
+              setTimeout(healBrokenStylesheets, 1200);
+            }
+          });
+          window.addEventListener('online', function () {
+            var links = document.querySelectorAll('head link[rel="stylesheet"]');
+            for (var i = 0; i < links.length; i++) {
+              delete links[i].dataset.retryCount;
+            }
+            healBrokenStylesheets();
+          });
+          document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && document.readyState === 'complete' && navigator.onLine !== false) {
+              healBrokenStylesheets();
+            }
+          });
+
+          // 延迟显现 2px 顶部细进度条（完全内联，外部 CSS/JS 失效也能显示）
+          var showTimer = null;
+          var trickleTimer1 = null;
+          var trickleTimer2 = null;
+          var hideTimer = null;
+          var barVisible = false;
+
+          function getBar() {
+            return document.getElementById('nav-progress-bar');
+          }
+          function clearBarTimers() {
+            if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+            if (trickleTimer1) { clearTimeout(trickleTimer1); trickleTimer1 = null; }
+            if (trickleTimer2) { clearTimeout(trickleTimer2); trickleTimer2 = null; }
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+          }
+          function showBarNow(initialScale) {
+            var el = getBar();
+            if (!el) return;
+            barVisible = true;
+            el.style.transition =
+              'opacity 120ms ease-out, transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.opacity = '1';
+            el.style.transform = 'scaleX(' + (initialScale || 0.32) + ')';
+            trickleTimer1 = setTimeout(function () {
+              if (!barVisible) return;
+              var el1 = getBar();
+              if (!el1) return;
+              el1.style.transition = 'transform 1400ms cubic-bezier(0.16, 1, 0.3, 1)';
+              el1.style.transform = 'scaleX(0.68)';
+            }, 340);
+            trickleTimer2 = setTimeout(function () {
+              if (!barVisible) return;
+              var el2 = getBar();
+              if (!el2) return;
+              el2.style.transition = 'transform 5000ms cubic-bezier(0.1, 0.6, 0.2, 1)';
+              el2.style.transform = 'scaleX(0.88)';
+            }, 1750);
+          }
+          function beginProgress(immediate) {
+            clearBarTimers();
+            barVisible = false;
+            var bar = getBar();
+            if (bar) {
+              bar.style.transition = 'none';
+              bar.style.opacity = '0';
+              bar.style.transform = 'scaleX(0)';
+              if (immediate) void bar.offsetWidth;
+            }
+            if (immediate) {
+              showBarNow(0.45);
+            } else {
+              showTimer = setTimeout(function () {
+                showBarNow(0.32);
+              }, BAR_DELAY_MS);
+            }
+          }
+          function finishProgress() {
+            clearBarTimers();
+            barVisible = false;
+            var bar = getBar();
+            if (!bar) return;
+            bar.style.transition = 'none';
+            bar.style.opacity = '0';
+            bar.style.transform = 'scaleX(0)';
+          }
+
+          window.addEventListener('pageshow', function () {
+            finishProgress();
+            if (document.readyState === 'complete' && navigator.onLine !== false) {
+              healBrokenStylesheets();
+            }
+          });
+
+          // 单链桌面 hover 预加载 + 3 分钟公开 HTML 内存缓存 & inFlight 复用（零重复下载）
+          var htmlCache = new Map();
+          var inFlight = new Map();
+          var domParser = null;
+          var hoverTimer = null;
+          var hoverAnchor = null;
+
+          function isViteDev() {
+            return Boolean(document.querySelector('script[src*="/@vite/client"]'));
+          }
+
+          function isCacheablePath(pathname) {
+            if (!pathname) return false;
+            if (pathname.slice(-4) === '.xml') return false;
+            return true;
+          }
+
+          function cacheKeyFromUrl(u) {
+            return u.pathname + u.search;
+          }
+
+          function getFreshCache(key) {
+            var item = htmlCache.get(key);
+            if (!item) return null;
+            if (Date.now() - item.ts > HTML_CACHE_TTL) {
+              htmlCache.delete(key);
+              return null;
+            }
+            return item;
+          }
+
+          function putCache(key, entry) {
+            if (htmlCache.has(key)) htmlCache.delete(key);
+            htmlCache.set(key, entry);
+            if (htmlCache.size > HTML_CACHE_MAX) {
+              var oldest = htmlCache.keys().next().value;
+              if (oldest !== undefined) htmlCache.delete(oldest);
+            }
+          }
+
+          function fetchPublicHtml(key, priority) {
+            var cached = getFreshCache(key);
+            if (cached) return Promise.resolve(cached);
+            var running = inFlight.get(key);
+            if (running) return running;
+            var opts = { credentials: 'same-origin' };
+            if (priority) opts.priority = priority;
+            var p = fetch(key, opts)
+              .then(function (res) {
+                var ct = res.headers.get('content-type') || '';
+                var mediaType = ct.split(';', 1)[0].trim();
+                if (mediaType !== 'text/html' && mediaType !== 'application/xhtml+xml') {
+                  return null;
+                }
+                var cc = res.headers.get('cache-control') || '';
+                var redirected = res.redirected ? res.url : undefined;
+                return res.text().then(function (html) {
+                  var entry = {
+                    html: html,
+                    mediaType: mediaType,
+                    redirected: redirected,
+                    ts: Date.now(),
+                  };
+                  // 不缓存 private/no-store 或重定向响应
+                  var isPrivate = /private|no-store/i.test(cc);
+                  if (res.ok && !isPrivate && !redirected && !isViteDev()) {
+                    putCache(key, entry);
+                  }
+                  return entry;
+                });
+              })
+              .catch(function () {
+                return null;
+              })
+              .finally(function () {
+                if (inFlight.get(key) === p) inFlight.delete(key);
+              });
+            inFlight.set(key, p);
+            return p;
+          }
+
+          function preloadNewStyles(newDoc) {
+            var links = newDoc.querySelectorAll('head link[rel="stylesheet"]');
+            var tasks = [];
+            for (var i = 0; i < links.length; i++) {
+              var el = links[i];
+              if (el.hasAttribute('data-cjk-fonts')) continue;
+              var href = el.getAttribute('href');
+              if (!href) continue;
+              var existing = document.querySelector('head link[rel="stylesheet"][href="' + href + '"]');
+              if (existing && !isBrokenLink(existing)) continue;
+              tasks.push(
+                new Promise(function (resolve) {
+                  var preload = document.createElement('link');
+                  preload.rel = 'preload';
+                  preload.as = 'style';
+                  preload.href = href;
+                  preload.addEventListener('load', resolve, { once: true });
+                  preload.addEventListener('error', resolve, { once: true });
+                  document.head.appendChild(preload);
+                }),
+              );
+            }
+            return tasks.length ? Promise.all(tasks) : Promise.resolve();
+          }
+
+          // 仅桌面鼠标悬停 80ms 触发单链预取（触屏零预取、跳过弱网）
+          document.addEventListener(
+            'pointerover',
+            function (e) {
+              if (e.pointerType !== 'mouse' || navigator.onLine === false || isConstrainedNetwork() || isViteDev()) {
+                return;
+              }
+              var t = e.target;
+              if (!(t instanceof Element)) return;
+              var a = t.closest('a[href]');
+              if (!a || a === hoverAnchor) return;
+              if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+              hoverAnchor = a;
+              if (
+                a.dataset.astroPrefetch === 'false' ||
+                a.hasAttribute('data-astro-reload') ||
+                a.hasAttribute('download') ||
+                (a.target && a.target !== '_self')
+              ) {
+                return;
+              }
+              var rawHref = a.getAttribute('href');
+              if (!rawHref || rawHref.charAt(0) === '#') return;
+              var u;
+              try {
+                u = new URL(a.href, location.href);
+              } catch (err) {
+                return;
+              }
+              if (u.origin !== location.origin || !isCacheablePath(u.pathname)) return;
+              var key = cacheKeyFromUrl(u);
+              if (key === location.pathname + location.search) return;
+              if (getFreshCache(key) || inFlight.has(key)) return;
+              hoverTimer = setTimeout(function () {
+                hoverTimer = null;
+                fetchPublicHtml(key, 'low');
+              }, HOVER_DELAY_MS);
+            },
+            { passive: true },
+          );
+
+          document.addEventListener(
+            'pointerout',
+            function (e) {
+              if (!hoverAnchor) return;
+              var related = e.relatedTarget;
+              if (related instanceof Node && hoverAnchor.contains(related)) return;
+              if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+              hoverAnchor = null;
+            },
+            { passive: true },
+          );
+
+          document.addEventListener('astro:before-preparation', function (ev) {
+            if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+            hoverAnchor = null;
+
+            // 1. 关键样式表已失效 → 直接降级原生整页跳转以彻底恢复
+            if (document.readyState === 'complete' && hasBrokenCriticalStylesheet()) {
+              beginProgress(true);
+              ev.preventDefault();
+              return;
+            }
+
+            var toUrl = ev.to;
+            var srcEl = ev.sourceElement;
+            var srcNoCache = Boolean(
+              srcEl &&
+                srcEl.dataset &&
+                srcEl.dataset.astroPrefetch === 'false',
+            );
+            var canUseSmartLoader = Boolean(
+              !ev.formData &&
+                !isViteDev() &&
+                !srcNoCache &&
+                toUrl &&
+                toUrl.origin === location.origin &&
+                isCacheablePath(toUrl.pathname),
+            );
+            var targetKey = canUseSmartLoader ? cacheKeyFromUrl(toUrl) : '';
+            var isCacheHit = Boolean(targetKey && getFreshCache(targetKey));
+
+            if (!isCacheHit) {
+              beginProgress(false);
+            }
+
+            var runInnerLoader = canUseSmartLoader
+              ? function () {
+                  return fetchPublicHtml(targetKey).then(function (entry) {
+                    if (ev.signal && ev.signal.aborted) return;
+                    if (!entry) {
+                      ev.preventDefault();
+                      return;
+                    }
+                    if (entry.redirected) {
+                      var redirectedTo = new URL(entry.redirected);
+                      if (redirectedTo.origin !== ev.to.origin) {
+                        ev.preventDefault();
+                        return;
+                      }
+                      redirectedTo.hash = ev.to.hash;
+                      ev.to = redirectedTo;
+                    }
+                    domParser = domParser || new DOMParser();
+                    ev.newDocument = domParser.parseFromString(entry.html, entry.mediaType);
+                    var noscripts = ev.newDocument.querySelectorAll('noscript');
+                    for (var i = 0; i < noscripts.length; i++) noscripts[i].remove();
+                    if (!ev.newDocument.querySelector('[name="astro-view-transitions-enabled"]')) {
+                      ev.preventDefault();
+                      return;
+                    }
+                    return preloadNewStyles(ev.newDocument);
+                  });
+                }
+              : ev.loader;
+
+            if (typeof runInnerLoader === 'function' && toUrl && toUrl.href) {
+              ev.loader = function () {
+                var settled = false;
+                var timeoutId = null;
+                function cleanup() {
+                  settled = true;
+                  if (timeoutId) {
+                    clearTimeout(timeoutId);
+                    timeoutId = null;
+                  }
+                }
+                if (ev.signal) {
+                  if (ev.signal.aborted) {
+                    cleanup();
+                    return Promise.resolve();
+                  }
+                  ev.signal.addEventListener('abort', cleanup, { once: true });
+                }
+                return new Promise(function (resolve, reject) {
+                  timeoutId = setTimeout(function () {
+                    if (settled || (ev.signal && ev.signal.aborted)) return;
+                    cleanup();
+                    var el = getBar();
+                    if (el) {
+                      el.style.transition = 'opacity 100ms ease-out, transform 200ms ease-out';
+                      el.style.opacity = '1';
+                      el.style.transform = 'scaleX(0.92)';
+                    }
+                    if (targetKey) inFlight.delete(targetKey);
+                    ev.preventDefault();
+                    resolve();
+                  }, NAV_TIMEOUT_MS);
+                  Promise.resolve()
+                    .then(function () {
+                      return runInnerLoader();
+                    })
+                    .then(
+                      function (val) {
+                        cleanup();
+                        resolve(val);
+                      },
+                      function (err) {
+                        cleanup();
+                        reject(err);
+                      },
+                    );
+                });
+              };
+            }
+          });
+
+          document.addEventListener('astro:before-swap', function (ev) {
+            if (document.readyState === 'complete') {
+              pruneDeadStylesheets();
+            }
+            var nextRoot = ev.newDocument && ev.newDocument.documentElement;
+            var mode =
+              (nextRoot && nextRoot.dataset.pageTransition) ||
+              document.documentElement.dataset.pageTransition ||
+              'classic';
+            if (mode !== 'classic' && ev.viewTransition) {
+              var vt = ev.viewTransition;
+              if (vt.ready && typeof vt.ready.catch === 'function') vt.ready.catch(function () {});
+              if (vt.finished && typeof vt.finished.catch === 'function') vt.finished.catch(function () {});
+              if (typeof vt.skipTransition === 'function') vt.skipTransition();
+            }
+            if (nextRoot) {
+              syncDark(nextRoot);
+              nextRoot.classList.remove('is-preload');
+              nextRoot.style.scrollBehavior = 'auto';
+            }
+          });
+
+          document.addEventListener('astro:after-swap', function () {
+            var mode = document.documentElement.dataset.pageTransition || 'classic';
+            if (mode !== 'instant') {
+              document.documentElement.dataset.navigated = '1';
+            }
+            syncDark();
+            document.documentElement.classList.remove('is-preload');
+            activateFonts();
+            finishProgress();
+            requestAnimationFrame(function () {
+              document.documentElement.style.removeProperty('scroll-behavior');
+            });
+          });
+
+          document.addEventListener('astro:page-load', function () {
+            finishProgress();
+          });
+        }
+      })();
+    </script>
+
+    {
+      SITE.features.analyticsScript && (
+        <script is:inline define:vars={{ analyticsSrc: SITE.features.analyticsScript }}>
+          (function () {
+            if (window.__vercountScheduled) return;
+            window.__vercountScheduled = true;
+            function inject() {
+              if (document.querySelector('script[data-analytics-script]')) return;
+              var s = document.createElement('script');
+              s.src = analyticsSrc;
+              s.async = true;
+              s.setAttribute('data-analytics-script', '1');
+              s.setAttribute('data-astro-transition-persist', 'analytics-script');
+              document.head.appendChild(s);
+            }
+            function schedule() {
+              if ('requestIdleCallback' in window) {
+                window.requestIdleCallback(inject, { timeout: 2500 });
+              } else {
+                setTimeout(inject, 1200);
+              }
+            }
+            if (document.readyState === 'complete') schedule();
+            else window.addEventListener('load', schedule, { once: true });
+          })();
+        </script>
+      )
+    }
+
+    {
+      SITE.appearance.viewTransitions && (
+        <ClientRouter fallback={SITE.appearance.pageTransition === 'classic' ? 'animate' : 'swap'} />
+      )
+    }
+  </head>
+
+  <body class="flex min-h-screen flex-col overflow-x-clip wrap-break-word">
+    <!-- 延迟显现 2px 顶部切页进度条（样式与脚本均已内联，加载 <160ms 不出现，弱网必现） -->
+    <div id="nav-progress-bar" aria-hidden="true" data-pagefind-ignore></div>
+
+    <!-- 顶栏永久锁定 max-w-screen-lg，全站切页 0px 偏移 -->
+    <Header />
+
+    {
+      fullWidth ? (
+        <div class="mx-auto min-h-[calc(100vh-6rem)] w-full max-w-screen-lg p-3.5 sm:p-4">
+          <main class="motion-enter min-w-0 w-full">
+            <slot />
+          </main>
+        </div>
+      ) : (
+        /* 核心 2 栏容器在全站永久锁定 max-w-screen-lg (64rem)，首页 ↔ 文章页 0px 横向偏移！
+           宽屏（100% 时 >= 1440px；放大时 >= 1580px）时，文章目录干净外挂在主容器右侧留白区；
+           窄屏/平板/手机时，由右下角悬浮按钮唤起紧凑悬浮目录卡片。 */
+        <div class="relative mx-auto min-h-[calc(100vh-6rem)] w-full max-w-screen-lg gap-4 p-3.5 sm:p-4 md:flex md:flex-row">
+          <main class="motion-enter min-w-0 w-full flex-1 md:max-w-[calc(100%-17rem)] lg:max-w-[45rem]">
+            <slot />
+          </main>
+
+          <div class="md:order-first md:basis-64 md:shrink-0" data-pagefind-ignore>
+            <hr class="mx-auto my-10 w-2/3 md:hidden" />
+            <aside class="md:sticky md:top-16">
+              <AuthorCard />
+            </aside>
+          </div>
+
+          {hasRightToc && (
+            <div
+              data-pagefind-ignore
+              class:list={[
+                'pointer-events-none absolute top-4 bottom-4 left-[calc(100%+0.75rem)] hidden w-44',
+                desktopTocBreakpointClass,
+              ]}
+            >
+              <aside class="pointer-events-auto sticky top-16">
+                <TocCard headings={visibleHeadings} />
+              </aside>
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    <Footer />
+
+    <FloatingControls headings={visibleHeadings} />
+    {SITE.features.search && <SearchModal />}
+
+    {
+      !SITE.appearance.viewTransitions && (
+        <script>
+          // 当关闭 View Transitions 时，确保在所有延迟 module 脚本注册完监听后再派发一次 astro:page-load
+          queueMicrotask(() => {
+            document.dispatchEvent(new Event('astro:page-load'));
+          });
+        </script>
+      )
+    }
+
+    <!-- 按需动态加载 Fancybox 灯箱 + 代码块语言标签（保留在 BaseLayout 确保切进文章 0 阻塞脚本、按钮不失联；Fancybox 本体仅在有图文章懒加载） -->
+    <script>
+      import fancyboxCssUrl from '@fancyapps/ui/dist/fancybox/fancybox.css?url';
+
+      type FancyboxAPI = typeof import('@fancyapps/ui').Fancybox;
+      let fbPromise: Promise<FancyboxAPI> | null = null;
+      let fbInstance: FancyboxAPI | null = null;
+      let imgController: AbortController | null = null;
+
+      function ensureFancyboxCss(): Promise<void> {
+        if (document.querySelector('link[data-fancybox-css]')) return Promise.resolve();
+        return new Promise((resolve) => {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = fancyboxCssUrl;
+          link.setAttribute('data-fancybox-css', '');
+          link.setAttribute('data-astro-transition-persist', 'fancybox-css');
+          link.onload = () => resolve();
+          link.onerror = () => resolve();
+          document.head.appendChild(link);
+        });
+      }
+
+      function loadFancybox(): Promise<FancyboxAPI> {
+        if (!fbPromise) {
+          fbPromise = Promise.all([import('@fancyapps/ui'), ensureFancyboxCss()]).then(([mod]) => {
+            fbInstance = mod.Fancybox;
+            return mod.Fancybox;
+          });
+        } else {
+          void ensureFancyboxCss();
+        }
+        return fbPromise;
+      }
+
+      function initPostImages() {
+        imgController?.abort();
+        const mode = document.documentElement.dataset.lightbox;
+        const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.article-prose img'));
+        if (!imgs.length || mode === 'off') return;
+
+        imgController = new AbortController();
+        const { signal } = imgController;
+
+        imgs.forEach((img) => {
+          if (!img.getAttribute('loading')) img.loading = 'lazy';
+          if (!img.getAttribute('decoding')) img.decoding = 'async';
+        });
+
+        if (mode === 'fancybox') {
+          const zoomable = imgs.filter((img) => !img.closest('a') && Boolean(img.currentSrc || img.src));
+          if (!zoomable.length) return;
+
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(() => void loadFancybox(), { timeout: 1200 });
+          } else {
+            setTimeout(() => void loadFancybox(), 200);
+          }
+
+          zoomable.forEach((img, index) => {
+            img.setAttribute('data-zoomable', '');
+            img.addEventListener(
+              'click',
+              async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const slides = zoomable.map((el) => ({
+                  src: el.currentSrc || el.src,
+                  caption: el.alt || undefined,
+                }));
+                const Fancybox = await loadFancybox();
+                Fancybox.show(slides, {
+                  startIndex: index,
+                  Hash: false,
+                });
+              },
+              { signal },
+            );
+          });
+        } else if (mode === 'new-tab') {
+          imgs.forEach((img) => {
+            if (img.closest('a') || !(img.currentSrc || img.src)) return;
+            img.setAttribute('data-zoomable', '');
+            img.addEventListener(
+              'click',
+              (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.open(img.currentSrc || img.src, '_blank', 'noopener,noreferrer');
+              },
+              { signal },
+            );
+          });
+        }
+      }
+
+      document.addEventListener('astro:before-swap', () => {
+        imgController?.abort();
+        try {
+          fbInstance?.close(true);
+        } catch {
+          // ignore
+        }
+      });
+
+      function initCodeHeaders() {
+        document
+          .querySelectorAll<HTMLElement>('.article-prose .expressive-code .frame:not(.has-title)')
+          .forEach((frame) => {
+            const header = frame.querySelector<HTMLElement>(':scope > .header');
+            const lang = frame.querySelector<HTMLElement>('pre[data-language]')?.dataset.language;
+            if (!header || !lang || lang === 'txt' || header.dataset.langInjected === '1') return;
+            header.dataset.langInjected = '1';
+            const badge = document.createElement('span');
+            badge.className = 'ec-lang-label';
+            badge.textContent = lang;
+            header.appendChild(badge);
+          });
+      }
+
+      document.addEventListener('astro:page-load', () => {
+        initCodeHeaders();
+        initPostImages();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+---
+import { SITE } from '@/config';
+import { formatDate, type PostSummary } from '@/lib/posts';
+
+interface Props {
+  post: PostSummary;
+  priority?: boolean;
+}
+
+const { post, priority = false } = Astro.props;
+---
+
+<li class="list-none">
+  <div class="surface-card post-card-surface relative w-full cursor-pointer rounded-lg border">
+    {/* 5:2 宽幅圆角头图（参考 2024 blog.ichr.me 快照布局） */}
+    {
+      SITE.features.showPostCover && post.cover && (
+        <div class="aspect-[5/2] w-full overflow-hidden rounded-t-lg" data-cover-box>
+          <img
+            alt={post.title}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            referrerpolicy="no-referrer"
+            fetchpriority={priority ? 'high' : 'auto'}
+            width="718"
+            height="288"
+            class="post-card-cover-img h-full w-full object-cover"
+            src={post.cover}
+            onerror="this.closest('[data-cover-box]')?.remove()"
+          />
+        </div>
+      )
+    }
+
+    <div class="p-4 md:p-5">
+      <h2 class="post-card-title font-title flex items-center gap-2 text-[1.32rem] leading-[1.42] tracking-[-0.01em]">
+        <a
+          href={post.url}
+          class="decoration-1 underline-offset-4 after:absolute after:inset-0 after:z-0 after:rounded-lg after:content-[''] hover:underline focus-visible:underline focus-visible:outline-none"
+        >
+          {post.title}
+        </a>
+      </h2>
+
+      {
+        post.summary && (
+          <p class="post-card-summary mt-3 text-[0.9375rem] leading-[1.75] text-black/68 dark:text-white/68">
+            {post.summary}
+          </p>
+        )
+      }
+
+      <div class="meta-text mt-3.5 flex flex-wrap items-center text-[0.84375rem] tabular-nums text-black/62 dark:text-white/62">
+        <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
+        {
+          post.tags.map((tag) => (
+            <span>
+              <span class="px-1">·</span>
+              <a
+                class="relative z-10 decoration-1 underline-offset-4 hover:text-black hover:underline dark:hover:text-white"
+                href={`/tags/${encodeURIComponent(tag)}/`}
+              >
+                {tag}
+              </a>
+            </span>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</li>

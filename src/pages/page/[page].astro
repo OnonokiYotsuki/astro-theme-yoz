@@ -1,0 +1,38 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import Pagination from '@/components/Pagination.astro';
+import { SITE } from '@/config';
+import { getAllSafeSummaries } from '@/lib/posts';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const allPosts = await getAllSafeSummaries();
+  const perPage = SITE.postsPerPage;
+  const lastPage = Math.max(1, Math.ceil(allPosts.length / perPage));
+  const paths = [];
+  for (let p = 2; p <= lastPage; p++) {
+    paths.push({
+      params: { page: String(p) },
+      props: {
+        currentPage: p,
+        lastPage,
+        posts: allPosts.slice((p - 1) * perPage, p * perPage),
+      },
+    });
+  }
+  return paths;
+}
+
+const { currentPage, lastPage, posts } = Astro.props;
+const prevUrl = currentPage === 2 ? '/' : `/page/${currentPage - 1}/`;
+const nextUrl = currentPage < lastPage ? `/page/${currentPage + 1}/` : undefined;
+---
+
+<BaseLayout title={`第 ${currentPage} 页`} description={SITE.description}>
+  <ul class="flex flex-col gap-4">
+    {posts.map((post) => <PostCard post={post} />)}
+  </ul>
+  <Pagination currentPage={currentPage} lastPage={lastPage} prevUrl={prevUrl} nextUrl={nextUrl} />
+</BaseLayout>

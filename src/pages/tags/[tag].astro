@@ -1,0 +1,33 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import { getAllSafeSummaries, getTagCounts } from '@/lib/posts';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const tags = await getTagCounts();
+  const allPosts = await getAllSafeSummaries();
+  return tags.map(({ tag }) => ({
+    params: { tag },
+    props: {
+      tag,
+      posts: allPosts.filter((p) => p.tags.includes(tag)),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`标签: ${tag}`} description={`标签 #${tag} 下的全部文章`}>
+  <div class="mb-4 px-1">
+    <h1 class="page-heading font-title text-[1.55rem]">#{tag}</h1>
+    <p class="meta-text mt-1 text-sm tabular-nums text-black/62 dark:text-white/62">
+      共 {posts.length} 篇文章
+    </p>
+  </div>
+  <ul class="flex flex-col gap-4">
+    {posts.map((post) => <PostCard post={post} />)}
+  </ul>
+</BaseLayout>

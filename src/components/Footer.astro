@@ -1,0 +1,79 @@
+---
+import { SITE } from '@/config';
+
+const year = new Date().getFullYear();
+const parsedStartYear = new Date(SITE.startTime).getFullYear();
+const startYear = Number.isFinite(parsedStartYear) && parsedStartYear <= year ? parsedStartYear : year;
+const yearRange = startYear < year ? `${startYear} – ${year}` : `${year}`;
+---
+
+<footer
+  data-pagefind-ignore
+  class="meta-text mt-auto min-h-12 border-t p-4 text-xs text-black/62 dark:text-white/62"
+>
+  <div class="mx-auto flex w-full max-w-screen-lg flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span>
+        Copyright © {yearRange}{' '}
+        <a href="/" class="editorial-link">{SITE.author}</a>
+      </span>
+      <span class="opacity-50">|</span>
+      <a
+        href={SITE.license.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="editorial-link"
+      >
+        {SITE.license.name}
+      </a>
+      {
+        SITE.footer.showThemeCredit && (
+          <>
+            <span class="opacity-50">|</span>
+            <span>
+              Style inspired by{' '}
+              <a
+                href="https://web.archive.org/web/20240707231240/https://blog.ichr.me/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="editorial-link"
+              >
+                blog.ichr.me
+              </a>
+            </span>
+          </>
+        )
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+      <span id="sitetime" data-start={SITE.startTime}></span>
+      {
+        SITE.analyticsScript && (
+          <span id="busuanzi_container_site_pv" class="hidden">
+            <span class="opacity-50">|</span>
+            <span> 访客 <span id="busuanzi_value_site_uv">-</span> 人</span>
+            <span class="opacity-50">·</span>
+            <span> 访问 <span id="busuanzi_value_site_pv">-</span> 次</span>
+          </span>
+        )
+      }
+    </div>
+  </div>
+</footer>
+
+<script>
+  function updateRuntime() {
+    const el = document.getElementById('sitetime');
+    if (!el) return;
+    const startStr = el.dataset.start;
+    if (!startStr) return;
+    const diff = Date.now() - new Date(startStr).getTime();
+    if (!Number.isFinite(diff) || diff < 0) return;
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    el.textContent = `已运行 ${days} 天 ${hours} 小时 ${mins} 分`;
+  }
+
+  document.addEventListener('astro:page-load', updateRuntime);
+</script>

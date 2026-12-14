@@ -1,0 +1,422 @@
+---
+import { readCompactBangumiTabs } from '@/lib/bangumi';
+import '@/styles/bangumi.css';
+
+interface Props {
+  title?: string;
+  defaultTab?: 0 | 1 | 2;
+  pageSize?: number;
+}
+
+const { title = '追番列表', defaultTab = 1, pageSize = 10 } = Astro.props;
+
+const [wantItems, watchingItems, watchedItems] = readCompactBangumiTabs();
+const tabs = [
+  { key: 'want', label: '想看', count: wantItems.length, items: wantItems },
+  { key: 'watching', label: '在看', count: watchingItems.length, items: watchingItems },
+  { key: 'watched', label: '看过', count: watchedItems.length, items: watchedItems },
+] as const;
+
+// 首屏 HTML 仅直出默认激活 Tab 的第 1 页，其余条目通过 /bangumis/data.json 按需渲染
+const initialItems = tabs[defaultTab].items.slice(0, pageSize);
+const initialTotalPages = Math.max(1, Math.ceil(tabs[defaultTab].count / pageSize));
+---
+
+<div class="bangumi-container" data-bangumi-root data-page-size={pageSize} data-data-url="/bangumis/data.json">
+  {
+    title && (
+      <div class="bangumi-header text-center">
+        <h1 class="font-title">{title}</h1>
+      </div>
+    )
+  }
+
+  <div class="flex justify-center">
+    <div class="bangumi-tabs inline-flex items-center" role="tablist" aria-label="追番状态切换">
+      {
+        tabs.map((tab, idx) => {
+          const isActive = idx === defaultTab;
+          return (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isActive ? 'true' : 'false'}
+              data-bgm-tab={idx}
+              class:list={['bangumi-tab cursor-pointer select-none', isActive && 'active']}
+            >
+              <span>{tab.label}</span>
+              <span class="bangumi-count">({tab.count})</span>
+            </button>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  {
+    tabs.map((tab, sectionIdx) => {
+      const isSectionActive = sectionIdx === defaultTab;
+      const pages = Math.max(1, Math.ceil(tab.count / pageSize));
+
+      return (
+        <section
+          role="tabpanel"
+          data-bgm-section={sectionIdx}
+          data-total-pages={pages}
+          data-count={tab.count}
+          data-current-page="1"
+          data-rendered-page={isSectionActive ? '1' : ''}
+          class:list={['bangumi-section', isSectionActive ? 'block' : 'hidden']}
+        >
+          {isSectionActive &&
+            (tab.count === 0 ? (
+              <div class="py-12 text-center text-sm text-black/50 dark:text-white/50">暂无记录</div>
+            ) : (
+              <>
+                <div class="divide-y" data-bgm-list>
+                  {initialItems.map((item) => (
+                    <article class="bangumi-item flex">
+                      <div class="bangumi-picture w-20 shrink-0 sm:w-24">
+                        <a href={item.u} target="_blank" rel="noopener noreferrer" aria-label={item.t}>
+                          <img
+                            src={item.c}
+                            data-fallback={item.o}
+                            alt={item.t}
+                            width="96"
+                            height="128"
+                            decoding="async"
+                            loading="eager"
+                            referrerpolicy="no-referrer"
+                            class="w-full"
+                          />
+                        </a>
+                      </div>
+
+                      <div class="min-w-0 flex-1">
+                        <h2 class="bangumi-title font-title">
+                          <a href={item.u} target="_blank" rel="noopener noreferrer">
+                            {item.t}
+                          </a>
+                        </h2>
+
+                        <div class="bangumi-meta flex flex-wrap items-center">
+                          {item.tp && (
+                            <span class="bangumi-info-item inline-flex items-center">
+                              <span class="bangumi-info-label">类型</span>
+                              <em class="not-italic">{item.tp}</em>
+                            </span>
+                          )}
+                          {item.tt !== undefined && (
+                            <span class="bangumi-info-item inline-flex items-center">
+                              <span class="bangumi-info-label">总话数</span>
+                              <em class="not-italic">{item.tt}</em>
+                            </span>
+                          )}
+                          {item.f && (
+                            <span class="bangumi-info-item inline-flex items-center">
+                              <span class="bangumi-info-label">追番人数</span>
+                              <em class="not-italic">{item.f}</em>
+                            </span>
+                          )}
+                          {item.s !== undefined && (
+                            <span class="bangumi-info-item inline-flex items-center">
+                              <span class="bangumi-info-label">评分</span>
+                              <em class="not-italic">{item.s}</em>
+                            </span>
+                          )}
+                          {item.ms !== undefined && (
+                            <span class="bangumi-info-item inline-flex items-center">
+                              <span class="bangumi-info-label">我的评分</span>
+                              <em class="not-italic">{item.ms}</em>
+                            </span>
+                          )}
+                        </div>
+
+                        {item.d && <p class="bangumi-desc line-clamp-3">简介：{item.d}</p>}
+                        {item.cm && (
+                          <p class="mt-2 rounded-md border bg-black/[0.02] px-3 py-1.5 text-[0.8125rem] text-black/70 dark:bg-white/[0.03] dark:text-white/75">
+                            短评：{item.cm}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {initialTotalPages > 1 && (
+                  <div
+                    class="bangumi-pagination mt-5 flex items-center justify-center gap-3.5 border-t pt-4"
+                    data-bgm-pagination
+                  >
+                    <button
+                      type="button"
+                      data-bgm-prev
+                      disabled
+                      class="bangumi-page-btn cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      上一页
+                    </button>
+                    <span class="bangumi-page-info">
+                      第 <span data-bgm-current class="font-medium text-black dark:text-white">1</span> /{' '}
+                      {initialTotalPages} 页
+                    </span>
+                    <button
+                      type="button"
+                      data-bgm-next
+                      class="bangumi-page-btn cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      下一页
+                    </button>
+                  </div>
+                )}
+              </>
+            ))}
+        </section>
+      );
+    })
+  }
+</div>
+
+<script>
+  import type { CompactBangumiItem } from '@/lib/bangumi';
+
+  interface BangumiPayload {
+    tabs: [CompactBangumiItem[], CompactBangumiItem[], CompactBangumiItem[]];
+  }
+
+  let dataPromise: Promise<BangumiPayload> | null = null;
+  let renderSeq = 0;
+
+  function loadBangumiData(url: string): Promise<BangumiPayload> {
+    if (!dataPromise) {
+      dataPromise = fetch(url, { credentials: 'same-origin' })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<BangumiPayload>;
+        })
+        .catch((err) => {
+          // 失败时清空缓存 Promise，保证用户重试点击可重新拉取
+          dataPromise = null;
+          throw err;
+        });
+    }
+    return dataPromise;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeHttpUrl(url: string): string {
+    return /^https?:\/\//i.test(url) ? escapeHtml(url) : '#';
+  }
+
+  function renderItemHtml(item: CompactBangumiItem): string {
+    const title = escapeHtml(item.t);
+    const link = safeHttpUrl(item.u);
+    const cover = safeHttpUrl(item.c);
+    const fallbackAttr = item.o ? ` data-fallback="${safeHttpUrl(item.o)}"` : '';
+
+    const chips: string[] = [];
+    if (item.tp) {
+      chips.push(
+        `<span class="bangumi-info-item inline-flex items-center"><span class="bangumi-info-label">类型</span><em class="not-italic">${escapeHtml(item.tp)}</em></span>`,
+      );
+    }
+    if (item.tt !== undefined) {
+      chips.push(
+        `<span class="bangumi-info-item inline-flex items-center"><span class="bangumi-info-label">总话数</span><em class="not-italic">${item.tt}</em></span>`,
+      );
+    }
+    if (item.f) {
+      chips.push(
+        `<span class="bangumi-info-item inline-flex items-center"><span class="bangumi-info-label">追番人数</span><em class="not-italic">${escapeHtml(item.f)}</em></span>`,
+      );
+    }
+    if (item.s !== undefined) {
+      chips.push(
+        `<span class="bangumi-info-item inline-flex items-center"><span class="bangumi-info-label">评分</span><em class="not-italic">${item.s}</em></span>`,
+      );
+    }
+    if (item.ms !== undefined) {
+      chips.push(
+        `<span class="bangumi-info-item inline-flex items-center"><span class="bangumi-info-label">我的评分</span><em class="not-italic">${item.ms}</em></span>`,
+      );
+    }
+
+    const descHtml = item.d ? `<p class="bangumi-desc line-clamp-3">简介：${escapeHtml(item.d)}</p>` : '';
+    const commentHtml = item.cm
+      ? `<p class="mt-2 rounded-md border bg-black/[0.02] px-3 py-1.5 text-[0.8125rem] text-black/70 dark:bg-white/[0.03] dark:text-white/75">短评：${escapeHtml(item.cm)}</p>`
+      : '';
+
+    return `<article class="bangumi-item flex"><div class="bangumi-picture w-20 shrink-0 sm:w-24"><a href="${link}" target="_blank" rel="noopener noreferrer" aria-label="${title}"><img src="${cover}"${fallbackAttr} alt="${title}" width="96" height="128" decoding="async" loading="lazy" referrerpolicy="no-referrer" class="w-full" /></a></div><div class="min-w-0 flex-1"><h2 class="bangumi-title font-title"><a href="${link}" target="_blank" rel="noopener noreferrer">${title}</a></h2><div class="bangumi-meta flex flex-wrap items-center">${chips.join('')}</div>${descHtml}${commentHtml}</div></article>`;
+  }
+
+  async function renderSectionPage(
+    root: HTMLElement,
+    section: HTMLElement,
+    sectionIdx: number,
+    targetPage: number,
+    scrollUp = false,
+  ) {
+    const pageSize = Number(root.dataset.pageSize || '10') || 10;
+    const dataUrl = root.dataset.dataUrl || '/bangumis/data.json';
+    const totalPages = Number(section.dataset.totalPages || '1') || 1;
+    const page = Math.max(1, Math.min(totalPages, targetPage));
+
+    if (section.dataset.renderedPage === String(page)) {
+      section.dataset.currentPage = String(page);
+      if (scrollUp) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const seq = ++renderSeq;
+    const isEmpty = !section.querySelector('[data-bgm-list]');
+    if (isEmpty) {
+      section.innerHTML =
+        '<div class="py-12 text-center text-sm text-black/50 dark:text-white/50">加载中…</div>';
+    }
+
+    try {
+      const payload = await loadBangumiData(dataUrl);
+      if (seq !== renderSeq || !section.isConnected) return;
+
+      const list = payload.tabs[sectionIdx] || [];
+      if (list.length === 0) {
+        section.innerHTML =
+          '<div class="py-12 text-center text-sm text-black/50 dark:text-white/50">暂无记录</div>';
+        section.dataset.renderedPage = '1';
+        section.dataset.currentPage = '1';
+        return;
+      }
+
+      const realTotal = Math.max(1, Math.ceil(list.length / pageSize));
+      const safePage = Math.max(1, Math.min(realTotal, page));
+      const slice = list.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+      const pagerHtml =
+        realTotal > 1
+          ? `<div class="bangumi-pagination mt-5 flex items-center justify-center gap-3.5 border-t pt-4" data-bgm-pagination><button type="button" data-bgm-prev ${safePage <= 1 ? 'disabled' : ''} class="bangumi-page-btn cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-45">上一页</button><span class="bangumi-page-info">第 <span data-bgm-current class="font-medium text-black dark:text-white">${safePage}</span> / ${realTotal} 页</span><button type="button" data-bgm-next ${safePage >= realTotal ? 'disabled' : ''} class="bangumi-page-btn cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-45">下一页</button></div>`
+          : '';
+
+      section.innerHTML = `<div class="divide-y" data-bgm-list>${slice.map(renderItemHtml).join('')}</div>${pagerHtml}`;
+      section.dataset.totalPages = String(realTotal);
+      section.dataset.currentPage = String(safePage);
+      section.dataset.renderedPage = String(safePage);
+
+      if (scrollUp) {
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch {
+      if (seq !== renderSeq || !section.isConnected) return;
+      section.dataset.renderedPage = '';
+      section.innerHTML = `<div class="py-12 text-center text-sm text-black/55 dark:text-white/55">数据加载失败，<button type="button" data-bgm-retry="${sectionIdx}" class="editorial-link cursor-pointer">点击重试</button></div>`;
+    }
+  }
+
+  // 全局单次事件委托：DOM 挂载 0ms 即可响应点击，不受 View Transitions 切页时序影响
+  const w = window as Window & { __bgmDelegated?: boolean };
+  if (!w.__bgmDelegated) {
+    w.__bgmDelegated = true;
+
+    // 悬停或聚焦 Tab / 翻页按钮时静默预拉 /bangumis/data.json，点击时通常 0ms 渲染
+    const maybePrefetch = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return;
+      const trigger = target.closest('[data-bgm-tab], [data-bgm-next], [data-bgm-prev]');
+      if (!trigger) return;
+      const root = trigger.closest<HTMLElement>('[data-bangumi-root]');
+      if (root?.dataset.dataUrl) {
+        void loadBangumiData(root.dataset.dataUrl).catch(() => {});
+      }
+    };
+    document.addEventListener('pointerover', (e) => maybePrefetch(e.target), { passive: true });
+    document.addEventListener('focusin', (e) => maybePrefetch(e.target));
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+
+      const tabBtn = target.closest<HTMLButtonElement>('[data-bgm-tab]');
+      if (tabBtn) {
+        const root = tabBtn.closest<HTMLElement>('[data-bangumi-root]');
+        const idxStr = tabBtn.dataset.bgmTab;
+        if (!root || idxStr === undefined) return;
+        const idx = Number(idxStr);
+
+        root.querySelectorAll<HTMLButtonElement>('[data-bgm-tab]').forEach((t) => {
+          const active = t === tabBtn;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+
+        root.querySelectorAll<HTMLElement>('[data-bgm-section]').forEach((sec) => {
+          const match = sec.dataset.bgmSection === idxStr;
+          sec.classList.toggle('block', match);
+          sec.classList.toggle('hidden', !match);
+          if (match) {
+            const curPage = Number(sec.dataset.currentPage || '1') || 1;
+            void renderSectionPage(root, sec, idx, curPage, false);
+          }
+        });
+        return;
+      }
+
+      const retryBtn = target.closest<HTMLButtonElement>('[data-bgm-retry]');
+      if (retryBtn) {
+        const root = retryBtn.closest<HTMLElement>('[data-bangumi-root]');
+        const section = retryBtn.closest<HTMLElement>('[data-bgm-section]');
+        const idx = Number(retryBtn.dataset.bgmRetry || '0');
+        if (root && section) {
+          const curPage = Number(section.dataset.currentPage || '1') || 1;
+          void renderSectionPage(root, section, idx, curPage, false);
+        }
+        return;
+      }
+
+      const prevBtn = target.closest<HTMLButtonElement>('[data-bgm-prev]');
+      if (prevBtn && !prevBtn.disabled) {
+        const section = prevBtn.closest<HTMLElement>('[data-bgm-section]');
+        const root = prevBtn.closest<HTMLElement>('[data-bangumi-root]');
+        if (section && root) {
+          const idx = Number(section.dataset.bgmSection || '0');
+          const cur = Number(section.dataset.currentPage || '1') || 1;
+          if (cur > 1) void renderSectionPage(root, section, idx, cur - 1, true);
+        }
+        return;
+      }
+
+      const nextBtn = target.closest<HTMLButtonElement>('[data-bgm-next]');
+      if (nextBtn && !nextBtn.disabled) {
+        const section = nextBtn.closest<HTMLElement>('[data-bgm-section]');
+        const root = nextBtn.closest<HTMLElement>('[data-bangumi-root]');
+        if (section && root) {
+          const idx = Number(section.dataset.bgmSection || '0');
+          const cur = Number(section.dataset.currentPage || '1') || 1;
+          const total = Number(section.dataset.totalPages || '1') || 1;
+          if (cur < total) void renderSectionPage(root, section, idx, cur + 1, true);
+        }
+      }
+    });
+
+    // 捕获缩略图加载失败事件并自动回退原图
+    document.addEventListener(
+      'error',
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.fallback) {
+          const fb = img.dataset.fallback;
+          if (fb && img.src !== fb) {
+            img.removeAttribute('data-fallback');
+            img.src = fb;
+          }
+        }
+      },
+      true,
+    );
+  }
+</script>

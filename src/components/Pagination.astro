@@ -1,0 +1,54 @@
+---
+interface Props {
+  currentPage: number;
+  lastPage: number;
+  prevUrl?: string;
+  nextUrl?: string;
+}
+
+const { currentPage, lastPage, prevUrl, nextUrl } = Astro.props;
+
+const linkClass =
+  'flex flex-row items-center gap-2 rounded-lg border border-transparent p-2 text-sm text-black/60 hover:border-current hover:text-black dark:text-white/60 dark:hover:text-white';
+const hiddenClass = 'invisible flex flex-row items-center gap-2 rounded-lg p-2 text-sm';
+---
+
+{
+  lastPage > 1 && (
+    <nav aria-label="分页导航" class="mt-4 flex flex-row items-center justify-between">
+      {prevUrl ? (
+        <a class={linkClass} href={prevUrl}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path
+              fill-rule="evenodd"
+              d="M7.793 2.232a.75.75 0 0 1-.025 1.06L3.622 7.25h10.003a5.375 5.375 0 0 1 0 10.75H10.75a.75.75 0 0 1 0-1.5h2.875a3.875 3.875 0 0 0 0-7.75H3.622l4.146 3.957a.75.75 0 0 1-1.036 1.085l-5.5-5.25a.75.75 0 0 1 0-1.085l5.5-5.25a.75.75 0 0 1 1.06.025Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>上一页</span>
+        </a>
+      ) : (
+        <span class={hiddenClass}>上一页</span>
+      )}
+
+      <div class="my-auto text-sm tabular-nums text-black/60 dark:text-white/60">
+        {currentPage} / {lastPage}
+      </div>
+
+      {nextUrl ? (
+        <a class={linkClass} href={nextUrl}>
+          <span>下一页</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path
+              fill-rule="evenodd"
+              d="M12.207 2.232a.75.75 0 0 0 .025 1.06l4.146 3.958H6.375a5.375 5.375 0 0 0 0 10.75H9.25a.75.75 0 0 0 0-1.5H6.375a3.875 3.875 0 0 1 0-7.75h10.003l-4.146 3.957a.75.75 0 0 0 1.036 1.085l5.5-5.25a.75.75 0 0 0 0-1.085l-5.5-5.25a.75.75 0 0 0-1.06.025Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </a>
+      ) : (
+        <span class={hiddenClass}>下一页</span>
+      )}
+    </nav>
+  )
+}

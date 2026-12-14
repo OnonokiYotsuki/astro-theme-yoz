@@ -1,0 +1,55 @@
+{
+  "name": "astro-yoz",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "A clean, minimalist pure-static Astro 6 + Tailwind CSS v4 blog theme inspired by the 2024 archive of blog.ichr.me.",
+  "license": "MIT",
+  "keywords": [
+    "astro",
+    "astro-theme",
+    "blog",
+    "tailwindcss",
+    "static-site",
+    "minimalist"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "new": "node scripts/new-post.mjs",
+    "abbrlink": "node scripts/ensure-abbrlink.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fancyapps/ui": "^6.1.15",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/noto-sans-sc": "^5.3.1",
+    "@fontsource-variable/noto-serif-sc": "^5.3.1",
+    "@playform/compress": "^0.2.6",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/typography": "^0.5.19",
+    "astro": "^6.4.8",
+    "astro-bangumi": "^1.0.0",
+    "astro-expressive-code": "^0.44.4",
+    "astro-pagefind": "^2.0.1",
+    "js-yaml": "^4.1.0",
+    "katex": "^0.19.1",
+    "rehype-katex": "^7.0.1",
+    "remark-breaks": "^4.0.0",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.1.18",
+    "unist-util-visit": "^5.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/js-yaml": "^4.0.9",
+    "subset-font": "^2.10.0",
+    "typescript": "^5.9.3"
+  }
+}

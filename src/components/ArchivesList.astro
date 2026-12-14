@@ -1,0 +1,45 @@
+---
+import { formatMonthDay, type PostSummary } from '@/lib/posts';
+
+interface Props {
+  posts: PostSummary[];
+}
+
+const { posts } = Astro.props;
+
+const grouped = new Map<number, PostSummary[]>();
+for (const post of posts) {
+  const year = post.date.getFullYear();
+  if (!grouped.has(year)) grouped.set(year, []);
+  grouped.get(year)!.push(post);
+}
+const years = Array.from(grouped.keys()).sort((a, b) => b - a);
+---
+
+<ul class="p-4">
+  {
+    years.map((year) => (
+      <>
+        <li class="-ml-4 list-none pt-3 first:pt-0">
+          <h2 class="archive-year font-title text-[1.4rem]" id={`archives-${year}`}>
+            {year}
+          </h2>
+        </li>
+        {grouped.get(year)!.map((post) => (
+          <li class="relative flex w-full flex-row items-baseline border-l p-3.5 sm:p-4">
+            <span class="absolute top-5 -left-[calc(0.3125rem+0.5px)] my-auto size-2.5 rounded-full bg-[#e2e1dc] dark:bg-[#333]" />
+            <span class="meta-text mr-3 shrink-0 text-sm text-black/62 tabular-nums dark:text-white/62">
+              {formatMonthDay(post.date)}
+            </span>
+            <a
+              class="flex items-center gap-1.5 decoration-1 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline"
+              href={post.url}
+            >
+              <span>{post.title}</span>
+            </a>
+          </li>
+        ))}
+      </>
+    ))
+  }
+</ul>

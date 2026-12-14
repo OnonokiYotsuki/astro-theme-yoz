@@ -1,0 +1,415 @@
+/* 文章详情页正文与扩展语法样式（由 global.css 统一 @import，避免首次进文章多一次串行 CSS 往返） */
+
+html[data-typography="editorial"] .article-prose :where(h1, h2, h3, h4):not(:where([class~="not-prose"] *)) {
+  font-family: var(--font-serif-title);
+}
+
+/* ---------- 文章正文精调排版（告别标题与加粗黑墨团） ---------- */
+.article-prose {
+  @apply prose mt-4 max-w-none dark:prose-invert
+    text-[1rem] leading-[1.85] tracking-[0.01em]
+    prose-headings:tracking-[-0.01em]
+    prose-h1:mt-9 prose-h1:mb-4 prose-h1:text-[1.42rem] prose-h1:leading-[1.42]
+    prose-h2:mt-8 prose-h2:mb-3.5 prose-h2:text-[1.28rem] prose-h2:leading-[1.45]
+    prose-h3:mt-7 prose-h3:mb-2.5 prose-h3:text-[1.125rem] prose-h3:leading-[1.5]
+    prose-h4:mt-6 prose-h4:mb-2 prose-h4:text-[1.02rem]
+    prose-p:my-4
+    prose-a:font-normal
+    prose-blockquote:border-l-2 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-black/68 dark:prose-blockquote:text-white/68
+    prose-code:rounded-md prose-code:px-1.5 prose-code:py-0.5 prose-code:text-[0.865em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none
+    prose-img:mx-auto prose-img:rounded-lg
+    prose-table:overflow-x-auto;
+  --font-weight-normal: 400;
+  color: var(--blog-ink-body);
+  font-weight: var(--weight-body);
+}
+
+@media (max-width: 639px) {
+  .article-prose {
+    font-size: 0.96875rem;
+    line-height: 1.82;
+  }
+}
+
+.article-prose :where(h1):not(:where([class~="not-prose"] *)) {
+  color: var(--blog-ink);
+  font-weight: var(--weight-h2);
+}
+
+.article-prose :where(h2):not(:where([class~="not-prose"] *)) {
+  color: var(--blog-ink);
+  font-weight: var(--weight-h2);
+}
+
+.article-prose :where(h3, h4):not(:where([class~="not-prose"] *)) {
+  color: var(--blog-ink);
+  font-weight: var(--weight-h3);
+}
+
+.article-prose :where(strong, b):not(:where([class~="not-prose"] *)) {
+  color: var(--blog-ink);
+  font-weight: var(--weight-strong);
+}
+
+/* 低饱和青黛/雾霭蓝超链接（正文内） */
+.article-prose :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  color: var(--blog-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--blog-link-line);
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.article-prose :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)):hover {
+  color: var(--blog-link-hover);
+  text-decoration-color: var(--blog-link-line-hover);
+}
+
+.article-prose :not(pre) > code {
+  background-color: var(--blog-inline-code-bg);
+}
+
+/* 脚注区域（remark-gfm [^1]）简洁中文排版 */
+.article-prose .footnotes {
+  margin-top: 2.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--blog-border);
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: rgba(24, 24, 27, 0.72);
+}
+
+.dark .article-prose .footnotes {
+  color: rgba(244, 244, 246, 0.7);
+}
+
+.article-prose .footnotes > h2 {
+  margin-top: 0;
+  margin-bottom: 0.65rem;
+  font-size: 0.95rem;
+  font-weight: var(--weight-subhead);
+  color: var(--blog-ink);
+}
+
+.article-prose .footnotes ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+
+.article-prose .footnotes p {
+  margin-block: 0.35rem;
+}
+
+/* ---------- Obsidian 扩展语法样式（融入极简 1px 细线与纸墨配色） ---------- */
+.article-prose .obs-highlight {
+  background-color: rgba(234, 179, 8, 0.22);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0.04em 0.24em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.dark .article-prose .obs-highlight {
+  background-color: rgba(234, 179, 8, 0.24);
+  color: #fef9c3;
+}
+
+.article-prose .obs-wikilink-missing {
+  color: rgba(24, 24, 27, 0.48);
+  text-decoration: underline dashed rgba(24, 24, 27, 0.28) 1px;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+.dark .article-prose .obs-wikilink-missing {
+  color: rgba(244, 244, 246, 0.45);
+  text-decoration-color: rgba(244, 244, 246, 0.28);
+}
+
+/* Callout 提示卡片（支持 > [!type] / > [!type]- / > [!type]+ 原生零 JS 折叠） */
+.article-prose .obs-callout {
+  --co-accent: #2f577a;
+  --co-bg: #f6f8fa;
+  margin-block: 1.25rem;
+  border: 1px solid var(--blog-border);
+  border-left: 3px solid var(--co-accent);
+  border-radius: 0.5rem;
+  background-color: var(--co-bg);
+  overflow: hidden;
+  font-style: normal;
+}
+
+.dark .article-prose .obs-callout {
+  --co-accent: #7da6ca;
+  --co-bg: rgba(125, 166, 202, 0.06);
+}
+
+.article-prose .obs-callout-tip {
+  --co-accent: #2d6a5c;
+  --co-bg: #f4f8f7;
+}
+.dark .article-prose .obs-callout-tip {
+  --co-accent: #6fb3a3;
+  --co-bg: rgba(111, 179, 163, 0.06);
+}
+
+.article-prose .obs-callout-success {
+  --co-accent: #2e6b46;
+  --co-bg: #f4f9f5;
+}
+.dark .article-prose .obs-callout-success {
+  --co-accent: #6db88a;
+  --co-bg: rgba(109, 184, 138, 0.06);
+}
+
+.article-prose .obs-callout-warn {
+  --co-accent: #8f5d1e;
+  --co-bg: #faf7f2;
+}
+.dark .article-prose .obs-callout-warn {
+  --co-accent: #d6a664;
+  --co-bg: rgba(214, 166, 100, 0.06);
+}
+
+.article-prose .obs-callout-danger {
+  --co-accent: #9b3a3a;
+  --co-bg: #fbf5f5;
+}
+.dark .article-prose .obs-callout-danger {
+  --co-accent: #d98282;
+  --co-bg: rgba(217, 130, 130, 0.06);
+}
+
+.article-prose .obs-callout-neutral {
+  --co-accent: #52525b;
+  --co-bg: var(--blog-surface-subtle);
+}
+.dark .article-prose .obs-callout-neutral {
+  --co-accent: #a1a1aa;
+  --co-bg: rgba(255, 255, 255, 0.04);
+}
+
+.article-prose .obs-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.65rem 0.95rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  font-weight: var(--weight-subhead);
+  color: var(--co-accent);
+}
+
+.article-prose details.obs-callout > summary.obs-callout-title {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.article-prose details.obs-callout > summary.obs-callout-title::-webkit-details-marker {
+  display: none;
+}
+
+.article-prose .obs-callout-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.article-prose .obs-callout-title-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-prose .obs-callout-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform 160ms ease;
+}
+
+.article-prose details.obs-callout[open] > summary .obs-callout-chevron {
+  transform: rotate(90deg);
+}
+
+.article-prose .obs-callout-body {
+  padding: 0 0.95rem 0.72rem;
+  font-size: 0.94rem;
+  line-height: 1.78;
+  color: var(--blog-ink-body);
+}
+
+.article-prose .obs-callout-body > :first-child {
+  margin-top: 0;
+}
+
+.article-prose .obs-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* GFM / Obsidian 任务列表复选框微调 */
+.article-prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+
+.article-prose li.task-list-item input[type="checkbox"] {
+  margin-right: 0.5rem;
+  accent-color: var(--blog-link);
+  transform: translateY(1px);
+}
+
+/* KaTeX 块级公式移动端防撑宽横向滚动，并保持分数线/根号横线使用文字 currentColor */
+.article-prose .katex,
+.article-prose .katex * {
+  border-color: currentColor;
+}
+
+.article-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+  scrollbar-width: thin;
+}
+
+/* ---------- Expressive Code：独立顶栏放语言与复制按钮 ---------- */
+.article-prose .expressive-code {
+  margin-block: 1.25rem;
+}
+
+.article-prose .expressive-code pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+.article-prose .expressive-code .frame {
+  position: relative;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--blog-border);
+  background-color: var(--blog-code-bg);
+}
+
+.article-prose .expressive-code .frame:not(.has-title) > .header {
+  display: flex;
+  align-items: center;
+  min-height: 2.15rem;
+  padding: 0 0.85rem;
+  border-bottom: 1px solid var(--blog-border);
+  background-color: var(--blog-code-header);
+}
+
+.article-prose .expressive-code .frame:not(.has-title) .copy {
+  top: 0.24rem !important;
+  right: 0.45rem !important;
+}
+
+.article-prose .expressive-code .frame:not(.has-title) .copy button {
+  width: 1.65rem !important;
+  height: 1.65rem !important;
+  opacity: 0.65 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.article-prose .expressive-code .frame:not(.has-title) .copy button:hover {
+  opacity: 1 !important;
+}
+
+.article-prose .expressive-code .ec-lang-label {
+  font-family: var(--font-mono-modern);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(24, 24, 27, 0.55);
+  user-select: none;
+}
+
+.dark .article-prose .expressive-code .ec-lang-label {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.article-prose .expressive-code pre {
+  position: static !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: var(--blog-code-bg) !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
+}
+
+@media (max-width: 639px) {
+  .article-prose .expressive-code {
+    --ec-codeFontSize: 0.79rem;
+    --ec-codePadInl: 0.75rem;
+    --ec-codePadBlk: 0.7rem;
+  }
+}
+
+/* Fancybox 样式微调 */
+.fancybox__container {
+  z-index: 100 !important;
+  --fancybox-bg: rgba(10, 10, 10, 0.92);
+}
+
+.article-prose img[data-zoomable] {
+  cursor: zoom-in;
+}
+
+/* 版权协议卡片水印（仅文章页使用：极轻纸面压印感 + 右侧留白，手机/桌面均不压字） */
+.cc-card {
+  position: relative;
+  overflow: hidden;
+  padding-right: 4.5rem;
+  background-color: var(--blog-surface-subtle);
+  font-weight: var(--weight-meta);
+}
+
+.cc-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.cc-card::after {
+  content: '';
+  position: absolute;
+  right: -1.15rem;
+  bottom: -1.15rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.055;
+  background-image: url('data:image/svg+xml;charset=utf-8;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA0OTYgNTEyJz48cGF0aCBmaWxsPScjMTgxODFiJyBkPSdNMjQ1LjggMjE0LjlsLTMzLjIgMTcuM2MtOS40LTE5LjYtMjUuMi0yMC0yNy40LTIwLTIyLjIgMC0zMy4zIDE0LjYtMzMuMyA0My45IDAgMjMuNSA5LjIgNDMuOCAzMy4zIDQzLjggMTQuNCAwIDI0LjYtNyAzMC41LTIxLjNsMzAuNiAxNS41YTczLjIgNzMuMiAwIDAxLTY1LjEgMzljLTIyLjYgMC03NC0xMC4zLTc0LTc3IDAtNTguNyA0My03NyA3Mi42LTc3IDMwLjgtLjEgNTIuNyAxMS45IDY2IDM1Ljh6bTE0MyAwbC0zMi43IDE3LjNjLTkuNS0xOS44LTI1LjctMjAtMjcuOS0yMC0yMi4xIDAtMzMuMiAxNC42LTMzLjIgNDMuOSAwIDIzLjUgOS4yIDQzLjggMzMuMiA0My44IDE0LjUgMCAyNC43LTcgMzAuNS0yMS4zbDMxIDE1LjVjLTIgMy44LTIxLjMgMzktNjUgMzktMjIuNyAwLTc0LTkuOS03NC03NyAwLTU4LjcgNDMtNzcgNzIuNi03N0MzNTQgMTc5IDM3NiAxOTEgMzg5IDIxNC44ek0yNDcuNyA4QzEwNC43IDggMCAxMjMgMCAyNTZjMCAxMzguNCAxMTMuNiAyNDggMjQ3LjYgMjQ4QzM3Ny41IDUwNCA0OTYgNDAzIDQ5NiAyNTYgNDk2IDExOCAzODkuNCA4IDI0Ny42IDh6bS44IDQ1MC44Yy0xMTIuNSAwLTIwMy43LTkzLTIwMy43LTIwMi44IDAtMTA1LjUgODUuNS0yMDMuMyAyMDMuOC0yMDMuM0EyMDEuNyAyMDEuNyAwIDAxNDUxLjMgMjU2YzAgMTIxLjctOTkuNyAyMDIuOS0yMDIuOSAyMDIuOXonLz48L3N2Zz4=');
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+@media (min-width: 640px) {
+  .cc-card {
+    padding-right: 6.75rem;
+  }
+
+  .cc-card::after {
+    right: -1.25rem;
+    bottom: -1.35rem;
+    width: 6.75rem;
+    height: 6.75rem;
+  }
+}
+
+.dark .cc-card {
+  background-color: transparent;
+}
+
+.dark .cc-card::after {
+  filter: invert(1);
+  opacity: 0.075;
+}

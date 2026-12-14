@@ -1,0 +1,54 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getFriends } from '@/lib/friends';
+
+const friends = getFriends();
+---
+
+<BaseLayout title="友链" description="友情链接">
+  <div class="surface-card w-full rounded-lg border p-4 md:p-6">
+    <h1 class="page-heading font-title text-[1.55rem]">友链</h1>
+    <p class="meta-text mt-1 text-sm text-black/62 dark:text-white/62">
+      一些有趣的朋友和站点
+    </p>
+
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {
+        friends.map((friend) => (
+          <a
+            href={friend.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-3.5 rounded-lg border p-3.5 transition-colors hover:border-black/40 dark:hover:border-white/40"
+          >
+            <div class="size-12 shrink-0 overflow-hidden rounded-full border bg-black/5 dark:bg-white/10">
+              {friend.avatar ? (
+                <img
+                  src={friend.avatar}
+                  alt={friend.title}
+                  loading="lazy"
+                  decoding="async"
+                  width="48"
+                  height="48"
+                  class="h-full w-full object-cover"
+                />
+              ) : (
+                <div class="flex h-full w-full items-center justify-center text-sm font-medium text-black/60 dark:text-white/60">
+                  {friend.title.slice(0, 1)}
+                </div>
+              )}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="truncate font-medium">{friend.title}</div>
+              {friend.description && (
+                <div class="mt-0.5 truncate text-xs text-black/60 dark:text-white/60">
+                  {friend.description}
+                </div>
+              )}
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import Pagination from '@/components/Pagination.astro';
+import { SITE } from '@/config';
+import { getAllSafeSummaries } from '@/lib/posts';
+
+const allPosts = await getAllSafeSummaries();
+const perPage = SITE.postsPerPage;
+const lastPage = Math.max(1, Math.ceil(allPosts.length / perPage));
+const pagePosts = allPosts.slice(0, perPage);
+---
+
+<BaseLayout title="首页" description={SITE.description}>
+  <ul class="flex flex-col gap-4">
+    {pagePosts.map((post, idx) => <PostCard post={post} priority={idx === 0} />)}
+  </ul>
+  <Pagination
+    currentPage={1}
+    lastPage={lastPage}
+    nextUrl={lastPage > 1 ? '/page/2/' : undefined}
+  />
+</BaseLayout>

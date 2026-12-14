@@ -1,0 +1,275 @@
+---
+import { SITE } from '@/config';
+import type { PostCopyright } from '@/content.config';
+import { formatDate, estimateReadingMinutes } from '@/lib/posts';
+
+interface AdjacentPost {
+  title: string;
+  url: string;
+}
+
+interface Props {
+  title: string;
+  abbrlink: string;
+  date: Date;
+  updated?: Date;
+  tags: string[];
+  cover?: string;
+  wordCount: number;
+  prevPost?: AdjacentPost;
+  nextPost?: AdjacentPost;
+  copyright?: PostCopyright;
+}
+
+const {
+  title,
+  abbrlink,
+  date,
+  updated,
+  tags,
+  cover,
+  wordCount,
+  prevPost,
+  nextPost,
+  copyright,
+} = Astro.props;
+
+const readingMinutes = estimateReadingMinutes(wordCount);
+const postUrl = new URL(`/posts/${abbrlink}/`, SITE.url).href;
+const showCopyright = copyright !== false;
+const cr = typeof copyright === 'object' && copyright !== null ? copyright : null;
+const crType = cr?.type ?? 'original';
+const crAuthor = cr?.author || SITE.author;
+const crAuthorUrl = cr?.authorUrl;
+const crSource = cr?.source;
+const crSourceUrl = cr?.sourceUrl;
+const crLicense = cr?.license ?? (crType === 'original' ? SITE.license.name : undefined);
+const crLicenseUrl =
+  cr?.licenseUrl ?? (crLicense === SITE.license.name ? SITE.license.url : undefined);
+const crNotice = cr?.notice;
+---
+
+<article class="surface-card w-full rounded-lg border" data-pagefind-body>
+  {/* 文章页顶部 5:2 宽幅头图 */}
+  {
+    SITE.features.showPostCover && cover && (
+      <div class="aspect-[5/2] w-full overflow-hidden rounded-t-lg border-b" data-cover-box>
+        <img
+          src={cover}
+          alt={title}
+          width="718"
+          height="288"
+          decoding="async"
+          fetchpriority="high"
+          referrerpolicy="no-referrer"
+          class="h-full w-full object-cover"
+          onerror="this.closest('[data-cover-box]')?.remove()"
+        />
+      </div>
+    )
+  }
+
+  <div class="p-4 md:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <h1 class="post-detail-title font-title text-[1.5rem] leading-[1.4] tracking-[-0.01em] md:text-[1.65rem]">{title}</h1>
+    </div>
+
+    <div class="meta-text mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] tabular-nums text-black/62 dark:text-white/62">
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      {
+        updated && (
+          <>
+            <span>·</span>
+            <span>更新于 {formatDate(updated)}</span>
+          </>
+        )
+      }
+      {
+        wordCount > 0 && (
+          <>
+            <span>·</span>
+            <span>约 {wordCount} 字</span>
+            <span>·</span>
+            <span>阅读约 {readingMinutes} 分钟</span>
+          </>
+        )
+      }
+    </div>
+
+    <div class="article-prose mt-6">
+      <slot />
+    </div>
+
+    <!-- 版权声明卡片（支持 front-matter copyright: false 或自定义原创/转载/翻译原作者信息） -->
+    {
+      showCopyright && (
+        <div
+          data-pagefind-ignore
+          class="cc-card mt-8 rounded-lg border p-4 text-xs leading-relaxed text-black/62 dark:text-white/62"
+        >
+          {crType === 'reprint' || crType === 'translation' ? (
+            <>
+              <p>
+                本文为{crType === 'reprint' ? '转载' : '翻译'}文章，原作者{' '}
+                {crAuthorUrl ? (
+                  <a
+                    href={crAuthorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="editorial-link font-medium"
+                  >
+                    {crAuthor}
+                  </a>
+                ) : (
+                  <strong class="font-medium text-black dark:text-white">{crAuthor}</strong>
+                )}
+                ，{crType === 'reprint' ? '转载整理于' : '译文发布于'}{' '}
+                <span class="tabular-nums">{formatDate(date)}</span>。
+              </p>
+              {(crSource || crSourceUrl) && (
+                <p class="mt-1 break-all">
+                  原文来源：
+                  {crSourceUrl ? (
+                    <a
+                      href={crSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="editorial-link"
+                    >
+                      {crSource || crSourceUrl}
+                    </a>
+                  ) : (
+                    <span>{crSource}</span>
+                  )}
+                </p>
+              )}
+              <p class="mt-1">
+                {crNotice ? (
+                  crNotice
+                ) : crLicense ? (
+                  <>
+                    本文版权归{' '}
+                    <strong class="font-medium text-black dark:text-white">{crAuthor}</strong>{' '}
+                    所有，采用{' '}
+                    {crLicenseUrl ? (
+                      <a
+                        href={crLicenseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="editorial-link"
+                      >
+                        {crLicense}
+                      </a>
+                    ) : (
+                      <span>{crLicense}</span>
+                    )}{' '}
+                    许可协议；如有侵权请联系删除。
+                  </>
+                ) : (
+                  <>
+                    本文版权归{' '}
+                    <strong class="font-medium text-black dark:text-white">{crAuthor}</strong>{' '}
+                    所有，仅供参考学习；如有侵权请联系删除。
+                  </>
+                )}
+              </p>
+              <p class="mt-1 break-all">
+                本站链接：<a href={postUrl} class="hover:underline">{postUrl}</a>
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                本文由{' '}
+                {crAuthorUrl ? (
+                  <a
+                    href={crAuthorUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="editorial-link font-medium"
+                  >
+                    {crAuthor}
+                  </a>
+                ) : (
+                  <strong class="font-medium text-black dark:text-white">{crAuthor}</strong>
+                )}{' '}
+                发布于 <span class="tabular-nums">{formatDate(date)}</span>。
+              </p>
+              <p class="mt-1">
+                {crNotice ? (
+                  crNotice
+                ) : (
+                  <>
+                    除特别声明外，本站文章采用{' '}
+                    {crLicenseUrl ? (
+                      <a
+                        href={crLicenseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="editorial-link"
+                      >
+                        {crLicense}
+                      </a>
+                    ) : (
+                      <span>{crLicense}</span>
+                    )}{' '}
+                    许可协议，转载请注明出处。
+                  </>
+                )}
+              </p>
+              <p class="mt-1 break-all">
+                本文链接：<a href={postUrl} class="hover:underline">{postUrl}</a>
+              </p>
+            </>
+          )}
+        </div>
+      )
+    }
+  </div>
+
+  <!-- 底部标签栏 -->
+  {
+    tags.length > 0 && (
+      <div data-pagefind-ignore class="flex flex-wrap items-center justify-between gap-2 border-t p-4">
+        <div class="flex flex-row flex-wrap gap-3 text-sm">
+          {tags.map((tag) => (
+            <a
+              class="text-black/60 before:content-['#'] hover:text-black hover:underline dark:text-white/60 dark:hover:text-white"
+              href={`/tags/${encodeURIComponent(tag)}/`}
+            >
+              {tag.replace(/^#+/, '')}
+            </a>
+          ))}
+        </div>
+      </div>
+    )
+  }
+</article>
+
+<!-- 上一篇 / 下一篇导航 -->
+{
+  (prevPost || nextPost) && (
+    <nav aria-label="相邻文章" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {prevPost ? (
+        <a
+          href={prevPost.url}
+          class="surface-card flex flex-col rounded-lg border p-4 transition-colors hover:border-black/40 dark:hover:border-white/40"
+        >
+          <span class="text-xs text-black/50 dark:text-white/50">较新一篇</span>
+          <span class="mt-1 line-clamp-1 text-sm">{prevPost.title}</span>
+        </a>
+      ) : (
+        <div class="hidden sm:block" />
+      )}
+      {nextPost && (
+        <a
+          href={nextPost.url}
+          class="surface-card flex flex-col rounded-lg border p-4 text-left transition-colors hover:border-black/40 sm:text-right dark:hover:border-white/40"
+        >
+          <span class="text-xs text-black/50 dark:text-white/50">较早一篇</span>
+          <span class="mt-1 line-clamp-1 text-sm">{nextPost.title}</span>
+        </a>
+      )}
+    </nav>
+  )
+}

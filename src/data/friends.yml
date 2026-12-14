@@ -1,0 +1,12 @@
+# 友情链接配置
+# 每条友链包含 title（名称）、url（链接）、avatar（头像，可选）、description（简介，可选）
+
+- title: Astro
+  url: https://astro.build/
+  avatar: /images/avatar.svg
+  description: The web framework for content-driven websites.
+
+- title: ChrAlpha's Blog
+  url: https://blog.ichr.me/
+  avatar: /images/avatar.svg
+  description: 本主题视觉风格与双栏细线布局的原始灵感来源。

@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BangumiBoard from '@/components/BangumiBoard.astro';
+---
+
+<BaseLayout
+  title="追番列表"
+  description="Bangumi.tv 追番记录"
+  fullWidth
+  preconnectOrigins={['https://lain.bgm.tv']}
+  loadFontFallback
+>
+  <div class="surface-card rounded-lg border p-4 md:p-6" data-pagefind-ignore>
+    <BangumiBoard title="追番列表" defaultTab={1} pageSize={10} />
+  </div>
+</BaseLayout>
