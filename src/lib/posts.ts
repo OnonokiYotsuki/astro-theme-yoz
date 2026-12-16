@@ -18,16 +18,25 @@ export interface PostSummary {
 /** 兼容别名 */
 export type SafePostSummary = PostSummary;
 
+/*
+ * front-matter 中不带时区的时间（如 `date: 2025-01-01 23:30:00`，也是 `npm run new` 生成的格式）
+ * 会被 YAML 解析为 UTC。这里统一按 UTC 读取年月日，页面显示的就是文件里写的日期，
+ * 不再随构建机器时区（本地 UTC+8 / CI 的 UTC）变化。
+ */
+export function getPostYear(date: Date): number {
+  return date.getUTCFullYear();
+}
+
 export function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
 export function formatMonthDay(date: Date): string {
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
   return `${m}-${d}`;
 }
 
