@@ -124,8 +124,19 @@ export async function getPublicRawPosts(): Promise<PostEntry[]> {
   return getAllRawPosts();
 }
 
+// 每个页面的侧栏都会统计全站字数，按条目缓存避免「页面数 × 文章数」次重复正则计算
+const wordCountCache = new WeakMap<PostEntry, number>();
+function cachedWordCount(post: PostEntry): number {
+  let n = wordCountCache.get(post);
+  if (n === undefined) {
+    n = countWords(post.body);
+    wordCountCache.set(post, n);
+  }
+  return n;
+}
+
 export function toSafeSummary(post: PostEntry): PostSummary {
-  const words = countWords(post.body);
+  const words = cachedWordCount(post);
   return {
     id: post.id,
     abbrlink: post.data.abbrlink,
@@ -155,7 +166,7 @@ export async function getBlogStats(): Promise<{
   let totalWords = 0;
   for (const p of posts) {
     for (const t of p.data.tags) tagSet.add(t);
-    totalWords += countWords(p.body);
+    totalWords += cachedWordCount(p);
   }
   const totalWordsDisplay =
     totalWords >= 10000
