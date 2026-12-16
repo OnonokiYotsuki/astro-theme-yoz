@@ -41,7 +41,7 @@ const numberedHeadings = filtered.map((h) => {
         aria-controls="popover-toc-card"
         title="文章目录"
         class:list={[
-          'flex size-10 cursor-pointer items-center justify-center rounded-full border bg-white/90 text-black/75 shadow-sm backdrop-blur-md transition-all hover:border-black/40 hover:text-black active:scale-95 dark:bg-[#111111]/90 dark:text-white/75 dark:hover:border-white/40 dark:hover:text-white',
+          'flex size-10 cursor-pointer items-center justify-center rounded-full border bg-white/90 text-black/75 shadow-sm backdrop-blur-md transition-all hover:border-black/40 hover:text-black active:scale-95 dark:bg-[#0a0a0a]/90 dark:text-white/75 dark:hover:border-white/40 dark:hover:text-white',
           hideFloatingTocClass,
         ]}
       >
@@ -67,7 +67,7 @@ const numberedHeadings = filtered.map((h) => {
       type="button"
       aria-label="返回顶部"
       title="返回顶部"
-      class="relative flex size-10 cursor-pointer items-center justify-center rounded-full border bg-white/90 text-black/75 shadow-sm backdrop-blur-md transition-colors hover:border-black/40 hover:text-black active:scale-95 dark:bg-[#111111]/90 dark:text-white/75 dark:hover:border-white/40 dark:hover:text-white"
+      class="relative flex size-10 cursor-pointer items-center justify-center rounded-full border bg-white/90 text-black/75 shadow-sm backdrop-blur-md transition-colors hover:border-black/40 hover:text-black active:scale-95 dark:bg-[#0a0a0a]/90 dark:text-white/75 dark:hover:border-white/40 dark:hover:text-white"
     >
       <svg width="40" height="40" class="pointer-events-none absolute inset-0 size-10 -rotate-90" viewBox="0 0 40 40">
         <circle
@@ -104,20 +104,20 @@ const numberedHeadings = filtered.map((h) => {
       aria-label="文章目录"
       data-pagefind-ignore
       class:list={[
-        'pointer-events-none fixed right-[4.25rem] bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[60vh] w-[min(calc(100vw-5.5rem),18.5rem)] origin-bottom-right scale-95 flex-col overflow-hidden rounded-xl border bg-white/95 opacity-0 shadow-2xl backdrop-blur-md transition-all duration-200 ease-out sm:right-[4.75rem] sm:bottom-6 dark:bg-[#141414]/95 dark:shadow-black/70',
+        'pointer-events-none fixed right-[4.25rem] bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex max-h-[60vh] w-[min(calc(100vw-5.5rem),18.5rem)] origin-bottom-right scale-95 flex-col overflow-hidden rounded-lg border bg-white/95 opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 ease-out sm:right-[4.75rem] sm:bottom-6 dark:bg-[#0a0a0a]/95 dark:shadow-black/60',
         hideFloatingTocClass,
       ]}
     >
-      {/* 卡片头部：图标 + 目录 + 实时阅读进度大号斜体数字 */}
+      {/* 卡片头部：图标 + 目录 + 阅读进度百分比 */}
       <div class="flex items-center justify-between px-4 pt-3.5 pb-2.5">
-        <div class="flex items-center gap-2 text-[0.9375rem] font-medium text-black dark:text-white">
+        <div class="meta-label flex items-center gap-2 text-xs tracking-wider text-black/58 dark:text-white/58">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
             height="16"
             viewBox="0 0 20 20"
             fill="currentColor"
-            class="size-4 text-black/70 dark:text-white/70"
+            class="size-3.5"
           >
             <path
               fill-rule="evenodd"
@@ -125,13 +125,12 @@ const numberedHeadings = filtered.map((h) => {
               clip-rule="evenodd"
             />
           </svg>
-          <span class="font-title">目录</span>
+          <span>目录</span>
         </div>
         <span
-          id="popover-toc-percent"
-          class="font-mono text-2xl leading-none font-light italic tabular-nums text-black/40 select-none dark:text-white/40"
+          class="meta-text text-xs tabular-nums text-black/50 select-none dark:text-white/50"
         >
-          0
+          <span id="popover-toc-percent">0</span>%
         </span>
       </div>
 
@@ -144,12 +143,12 @@ const numberedHeadings = filtered.map((h) => {
                 href={`#${h.slug}`}
                 data-popover-toc-link={h.slug}
                 style={`padding-left: ${0.625 + h.level * 0.75}rem`}
-                class="popover-toc-link flex items-baseline gap-1.5 rounded-lg py-2 pr-3 text-black/65 transition-colors hover:bg-black/[0.05] hover:text-black dark:text-white/65 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                class="popover-toc-link flex items-baseline gap-1.5 rounded-md py-2 pr-3 text-[0.875rem] text-black/65 transition-colors hover:bg-black/[0.05] hover:text-black dark:text-white/65 dark:hover:bg-white/[0.08] dark:hover:text-white"
               >
                 {showMobileNumbers && (
                   <span class="shrink-0 font-mono text-xs tabular-nums opacity-65">{h.num}.</span>
                 )}
-                <span class="font-title popover-toc-text truncate">{h.text}</span>
+                <span class="popover-toc-text truncate">{h.text}</span>
               </a>
             </li>
           ))}

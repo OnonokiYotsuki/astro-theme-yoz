@@ -20,6 +20,19 @@ html[data-typography="editorial"] .article-prose :where(h1, h2, h3, h4):not(:whe
     prose-img:mx-auto prose-img:rounded-lg
     prose-table:overflow-x-auto;
   --font-weight-normal: 400;
+  /* 统一 Typography 插件自带的蓝灰线条/序号色为站点中性色，避免暗色下表格、分隔线偏蓝 */
+  --tw-prose-hr: var(--blog-border);
+  --tw-prose-quote-borders: var(--blog-border);
+  --tw-prose-th-borders: var(--blog-border-hover);
+  --tw-prose-td-borders: var(--blog-border);
+  --tw-prose-bullets: var(--blog-border-hover);
+  --tw-prose-counters: currentColor;
+  --tw-prose-invert-hr: var(--blog-border);
+  --tw-prose-invert-quote-borders: var(--blog-border);
+  --tw-prose-invert-th-borders: var(--blog-border-hover);
+  --tw-prose-invert-td-borders: var(--blog-border);
+  --tw-prose-invert-bullets: var(--blog-border-hover);
+  --tw-prose-invert-counters: currentColor;
   color: var(--blog-ink-body);
   font-weight: var(--weight-body);
 }
@@ -403,10 +416,6 @@ html[data-typography="editorial"] .article-prose :where(h1, h2, h3, h4):not(:whe
     width: 6.75rem;
     height: 6.75rem;
   }
-}
-
-.dark .cc-card {
-  background-color: transparent;
 }
 
 .dark .cc-card::after {

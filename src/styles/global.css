@@ -383,29 +383,20 @@ html[data-motion="off"] *::after {
   color: #ffffff;
 }
 
-/* 右下角悬浮目录卡片（与文章标题共用思源宋体，匹配 520-580 可变字重范围） */
-.popover-toc-text {
-  font-weight: 520;
-  letter-spacing: -0.005em;
+/* 右下角悬浮目录卡片（与右侧宽屏目录同用正文无衬线字体） */
+.popover-toc-link {
+  font-weight: var(--weight-meta);
 }
 
+/* 悬浮目录激活项：与移动端菜单、搜索选中项同一套浅底高亮，而非实心反色胶囊 */
 .popover-toc-active {
-  background-color: #18181b;
-  color: #ffffff !important;
+  background-color: rgba(24, 24, 27, 0.055);
+  color: var(--blog-ink) !important;
   font-weight: var(--weight-subhead);
 }
 
-.popover-toc-active .popover-toc-text {
-  font-weight: 560;
-}
-
 .dark .popover-toc-active {
-  background-color: #f4f4f5;
-  color: #09090b !important;
-}
-
-.dark .popover-toc-active .popover-toc-text {
-  font-weight: 545;
+  background-color: rgba(255, 255, 255, 0.09);
 }
 
 /* 细滚动条，彻底适配 Windows 明暗模式（追番样式已拆至 bangumi.css 按需加载） */
