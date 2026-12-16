@@ -924,10 +924,21 @@ const origins = Array.from(
     {
       !SITE.appearance.viewTransitions && (
         <script>
-          // 当关闭 View Transitions 时，确保在所有延迟 module 脚本注册完监听后再派发一次 astro:page-load
-          queueMicrotask(() => {
+          // 当关闭 View Transitions 时手动派发一次 astro:page-load。
+          // 需等到 DOMContentLoaded：此时页面上所有 module 脚本（包括排在本脚本之后的灯箱 / 代码语言标签脚本）都已执行并注册好监听。
+          // 注意 module 脚本执行时 readyState 已是 interactive，但 DOMContentLoaded 尚未触发，所以不能据此直接派发。
+          let pageLoadFired = false;
+          const firePageLoad = () => {
+            if (pageLoadFired) return;
+            pageLoadFired = true;
             document.dispatchEvent(new Event('astro:page-load'));
-          });
+          };
+          if (document.readyState === 'complete') {
+            firePageLoad();
+          } else {
+            document.addEventListener('DOMContentLoaded', firePageLoad, { once: true });
+            window.addEventListener('load', firePageLoad, { once: true });
+          }
         </script>
       )
     }
