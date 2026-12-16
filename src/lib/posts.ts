@@ -98,15 +98,26 @@ export function estimateReadingMinutes(wordCount: number): number {
   return Math.max(1, Math.ceil(wordCount / 350));
 }
 
-function sortPosts(a: PostEntry, b: PostEntry): number {
-  if (a.data.top && !b.data.top) return -1;
-  if (!a.data.top && b.data.top) return 1;
+function sortByDateDesc(a: { data: { date: Date } }, b: { data: { date: Date } }): number {
   return b.data.date.getTime() - a.data.date.getTime();
 }
 
+function sortPosts(a: PostEntry, b: PostEntry): number {
+  if (a.data.top && !b.data.top) return -1;
+  if (!a.data.top && b.data.top) return 1;
+  return sortByDateDesc(a, b);
+}
+
+/** 首页 / 标签页列表顺序：置顶优先，其余按日期倒序 */
 export async function getAllRawPosts(): Promise<PostEntry[]> {
   const all = await getCollection('posts', ({ data }) => !data.draft);
   return all.sort(sortPosts);
+}
+
+/** 纯时间线顺序（忽略置顶）：用于归档页与「较新 / 较早一篇」导航 */
+export async function getPostsByDate(): Promise<PostEntry[]> {
+  const all = await getCollection('posts', ({ data }) => !data.draft);
+  return all.sort(sortByDateDesc);
 }
 
 export async function getPublicRawPosts(): Promise<PostEntry[]> {
