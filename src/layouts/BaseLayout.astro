@@ -839,13 +839,14 @@ const origins = Array.from(
           (function () {
             if (window.__vercountScheduled) return;
             window.__vercountScheduled = true;
+            // Vercount / 不蒜子只在脚本执行时上报一次，无刷新切页后需重新执行才能统计新页面的 PV
             function inject() {
-              if (document.querySelector('script[data-analytics-script]')) return;
+              var old = document.querySelectorAll('script[data-analytics-script]');
+              for (var i = 0; i < old.length; i++) old[i].remove();
               var s = document.createElement('script');
               s.src = analyticsSrc;
               s.async = true;
               s.setAttribute('data-analytics-script', '1');
-              s.setAttribute('data-astro-transition-persist', 'analytics-script');
               document.head.appendChild(s);
             }
             function schedule() {
@@ -857,6 +858,7 @@ const origins = Array.from(
             }
             if (document.readyState === 'complete') schedule();
             else window.addEventListener('load', schedule, { once: true });
+            document.addEventListener('astro:after-swap', schedule);
           })();
         </script>
       )
