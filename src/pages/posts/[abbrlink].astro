@@ -39,6 +39,10 @@ const hasMath = hasLatexMath(post.body);
   ogImage={post.data.cover || undefined}
   headings={headings}
   hasMath={hasMath}
+  ogType="article"
+  publishedTime={post.data.date}
+  modifiedTime={post.data.updated}
+  tags={post.data.tags}
 >
   <PostDetail
     title={post.data.title}
