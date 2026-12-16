@@ -1,7 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import { visit } from 'unist-util-visit';
 import yaml from 'js-yaml';
+import { listPostFiles } from '../lib/post-files.mjs';
 
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif', '.bmp']);
 
@@ -99,8 +100,7 @@ function normalizeImageUrl(rawTarget) {
 function buildPostLinkIndex(postsDir) {
   const map = new Map();
   if (!existsSync(postsDir)) return map;
-  for (const file of readdirSync(postsDir)) {
-    if (!file.endsWith('.md') && !file.endsWith('.mdx')) continue;
+  for (const file of listPostFiles(postsDir)) {
     const raw = readFileSync(resolve(postsDir, file), 'utf8');
     const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (!fmMatch) continue;
