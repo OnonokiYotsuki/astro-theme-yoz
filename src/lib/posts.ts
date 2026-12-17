@@ -124,15 +124,26 @@ export async function getPublicRawPosts(): Promise<PostEntry[]> {
   return getAllRawPosts();
 }
 
-// 每个页面的侧栏都会统计全站字数，按条目缓存避免「页面数 × 文章数」次重复正则计算
-const wordCountCache = new WeakMap<PostEntry, number>();
+// 每个页面的侧栏都会统计全站字数。getCollection() 每次调用都会返回新的条目对象，
+// 不能按对象缓存，这里用「id + 内容摘要」作键：生产构建只算一次，dev 下改了文章会自动重算。
+const wordCountCache = new Map<string, number>();
 function cachedWordCount(post: PostEntry): number {
-  let n = wordCountCache.get(post);
+  // digest 是内容层在运行时附带的内容摘要，类型定义里没有声明
+  const { digest } = post as PostEntry & { digest?: string };
+  const key = `${post.id}\0${digest ?? ''}`;
+  let n = wordCountCache.get(key);
   if (n === undefined) {
     n = countWords(post.body);
-    wordCountCache.set(post, n);
+    wordCountCache.set(key, n);
   }
   return n;
+}
+
+/** 生产构建期间文章不会变化，侧栏统计在每个页面都会用到，只计算一次；dev 下每次重新计算 */
+function memoInProd<T>(fn: () => Promise<T>): () => Promise<T> {
+  if (import.meta.env.DEV) return fn;
+  let cached: Promise<T> | null = null;
+  return () => (cached ??= fn());
 }
 
 export function toSafeSummary(post: PostEntry): PostSummary {
@@ -156,11 +167,11 @@ export async function getAllSafeSummaries(): Promise<PostSummary[]> {
   return posts.map(toSafeSummary);
 }
 
-export async function getBlogStats(): Promise<{
+export const getBlogStats = memoInProd(async (): Promise<{
   postCount: number;
   tagCount: number;
   totalWordsDisplay: string;
-}> {
+}> => {
   const posts = await getAllRawPosts();
   const tagSet = new Set<string>();
   let totalWords = 0;
@@ -177,9 +188,9 @@ export async function getBlogStats(): Promise<{
     tagCount: tagSet.size,
     totalWordsDisplay,
   };
-}
+});
 
-export async function getTagCounts(): Promise<Array<{ tag: string; count: number }>> {
+export const getTagCounts = memoInProd(async (): Promise<Array<{ tag: string; count: number }>> => {
   const posts = await getAllRawPosts();
   const map = new Map<string, number>();
   for (const p of posts) {
@@ -190,4 +201,4 @@ export async function getTagCounts(): Promise<Array<{ tag: string; count: number
   return Array.from(map.entries())
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'));
-}
+});
