@@ -408,6 +408,32 @@ html[data-motion="off"] *::after {
   font-weight: 545;
 }
 
+/* 暗色模式图片护眼：正文配图、文章封面（含 SVG 插画封面）、追番海报适度压暗；头像、正文里的 SVG 图标与表情不处理。
+   brightness 降亮度、contrast 略补对比，避免发灰；不动饱和度和色相，避免偏色。
+   悬停、键盘聚焦时恢复原图；灯箱里的大图在文章容器之外，天然显示原图。
+   可给单张图片加 data-no-dim 跳过。 */
+.dark :is([data-cover-box], .bangumi-picture) img:not([data-no-dim]),
+.dark .article-prose img:not([src$=".svg" i], [src^="data:image/svg"], .emoji, [data-no-dim]) {
+  filter: brightness(0.82) contrast(1.06);
+  transition: filter 0.3s ease;
+}
+
+.dark .article-prose img:hover,
+.dark .article-prose a:focus-visible img,
+.dark [data-cover-box]:hover img,
+.dark .post-card-surface:hover [data-cover-box] img,
+.dark .post-card-surface:focus-within [data-cover-box] img,
+.dark .bangumi-picture a:hover img,
+.dark .bangumi-picture a:focus-visible img {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark :is(.article-prose, [data-cover-box], .bangumi-picture) img {
+    transition: none;
+  }
+}
+
 /* 细滚动条，彻底适配 Windows 明暗模式（追番样式已拆至 bangumi.css 按需加载） */
 #cmd-search-body,
 #desktop-toc ul,
