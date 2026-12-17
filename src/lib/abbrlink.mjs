@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import yaml from 'js-yaml';
+import { listPostFiles } from './post-files.mjs';
 
 // 标准 IEEE 802.3 CRC32 查找表（与 hexo-abbrlink 默认 alg: crc32, rep: hex 一致）
 const CRC32_TABLE = (() => {
@@ -27,8 +28,7 @@ export function crc32Hex(input) {
 export function collectExistingAbbrlinks(postsDir) {
   const used = new Map();
   if (!existsSync(postsDir)) return used;
-  for (const file of readdirSync(postsDir)) {
-    if (!file.endsWith('.md') && !file.endsWith('.mdx')) continue;
+  for (const file of listPostFiles(postsDir)) {
     const raw = readFileSync(resolve(postsDir, file), 'utf8');
     const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
     if (!m) continue;
@@ -71,9 +71,7 @@ export function ensureAbbrlinks({
   const duplicates = [];
   if (!existsSync(postsDir)) return { added, duplicates };
 
-  const files = readdirSync(postsDir)
-    .filter((f) => f.endsWith('.md') || f.endsWith('.mdx'))
-    .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const files = listPostFiles(postsDir);
 
   const existingMap = collectExistingAbbrlinks(postsDir);
   const existingSet = new Set(existingMap.keys());

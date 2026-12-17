@@ -13,11 +13,16 @@ export default function autoAbbrlinkIntegration() {
     name: 'auto-abbrlink',
     hooks: {
       'astro:config:setup': () => {
-        ensureAbbrlinks({
+        const { duplicates } = ensureAbbrlinks({
           postsDir: resolve(process.cwd(), 'src', 'content', 'posts'),
           writeBack: true,
           quiet: false,
         });
+        if (duplicates.length > 0) {
+          // 重复短链会生成冲突路由（后者静默覆盖前者），直接中止构建并指出文件
+          const detail = duplicates.map((d) => `  ${d.abbrlink}: ${d.files.join(', ')}`).join('\n');
+          throw new Error(`[abbrlink] 发现重复的 abbrlink，请修改其中一篇：\n${detail}`);
+        }
       },
     },
   };

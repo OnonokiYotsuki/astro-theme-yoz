@@ -72,7 +72,10 @@ export default defineConfig({
         },
       },
     }),
-    sitemap(),
+    sitemap({
+      // 未配置 BANGUMI_VMID 时追番页只是空壳，不提交给搜索引擎
+      filter: (page) => Boolean(BANGUMI_VMID) || !new URL(page).pathname.startsWith('/bangumis/'),
+    }),
     ...(BANGUMI_VMID
       ? [
           bangumi({
