@@ -108,16 +108,57 @@ function sortPosts(a: PostEntry, b: PostEntry): number {
   return sortByDateDesc(a, b);
 }
 
+const warnedTagVariants = new Set<string>();
+
+/**
+ * 只有大小写不同的标签（如 Windows / windows）合并为同一个标签。
+ * Windows、macOS 的文件系统不区分大小写，两种写法会生成 tags/Windows/ 与 tags/windows/
+ * 同一个目录，后写的覆盖先写的。合并时沿用最早一篇文章里的写法，已有标签地址保持不变。
+ */
+function unifyTagCase(posts: PostEntry[]): PostEntry[] {
+  const canonical = new Map<string, string>();
+  const variants = new Map<string, Set<string>>();
+  const byDateAsc = [...posts].sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
+  for (const post of byDateAsc) {
+    for (const tag of post.data.tags) {
+      const key = tag.toLowerCase();
+      const first = canonical.get(key);
+      if (first === undefined) {
+        canonical.set(key, tag);
+      } else if (first !== tag) {
+        if (!variants.has(key)) variants.set(key, new Set([first]));
+        variants.get(key)!.add(tag);
+      }
+    }
+  }
+  if (variants.size === 0) return posts;
+
+  for (const [key, names] of variants) {
+    const signature = [...names].join(' / ');
+    if (warnedTagVariants.has(signature)) continue;
+    warnedTagVariants.add(signature);
+    console.warn(`[tags] 标签「${signature}」只有大小写不同，已合并为「${canonical.get(key)}」`);
+  }
+
+  return posts.map((post) => {
+    if (!post.data.tags.some((tag) => canonical.get(tag.toLowerCase()) !== tag)) return post;
+    const tags = Array.from(new Set(post.data.tags.map((tag) => canonical.get(tag.toLowerCase())!)));
+    return { ...post, data: { ...post.data, tags } };
+  });
+}
+
+async function getPublishedPosts(): Promise<PostEntry[]> {
+  return unifyTagCase(await getCollection('posts', ({ data }) => !data.draft));
+}
+
 /** 首页 / 标签页列表顺序：置顶优先，其余按日期倒序 */
 export async function getAllRawPosts(): Promise<PostEntry[]> {
-  const all = await getCollection('posts', ({ data }) => !data.draft);
-  return all.sort(sortPosts);
+  return (await getPublishedPosts()).sort(sortPosts);
 }
 
 /** 纯时间线顺序（忽略置顶）：用于归档页与「较新 / 较早一篇」导航 */
 export async function getPostsByDate(): Promise<PostEntry[]> {
-  const all = await getCollection('posts', ({ data }) => !data.draft);
-  return all.sort(sortByDateDesc);
+  return (await getPublishedPosts()).sort(sortByDateDesc);
 }
 
 export async function getPublicRawPosts(): Promise<PostEntry[]> {
