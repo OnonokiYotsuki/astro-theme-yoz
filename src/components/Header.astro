@@ -75,7 +75,7 @@ const currentPath = Astro.url.pathname;
         type="button"
         aria-label="切换深浅色模式"
         title="切换深浅色模式"
-        class="cursor-pointer text-[#666] transition-[color,transform] duration-150 hover:text-black focus:outline-none active:scale-90 dark:text-[#888] dark:hover:text-white"
+        class="cursor-pointer text-[#666] transition-[color,transform] duration-150 hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current active:scale-90 dark:text-[#888] dark:hover:text-white"
       >
         <svg
           width="24"
@@ -116,7 +116,7 @@ const currentPath = Astro.url.pathname;
             type="button"
             aria-label="搜索文章"
             title="搜索文章 (Ctrl+K)"
-            class="cursor-pointer text-[#666] transition-colors hover:text-black focus:outline-none dark:text-[#888] dark:hover:text-white"
+            class="cursor-pointer text-[#666] transition-colors hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current dark:text-[#888] dark:hover:text-white"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -139,7 +139,7 @@ const currentPath = Astro.url.pathname;
 
       <!-- RSS 图标 -->
       <a
-        class="text-[#666] transition-colors hover:text-black focus:outline-none dark:text-[#888] dark:hover:text-white"
+        class="text-[#666] transition-colors hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current dark:text-[#888] dark:hover:text-white"
         target="_blank"
         rel="noopener noreferrer"
         href="/rss.xml"
