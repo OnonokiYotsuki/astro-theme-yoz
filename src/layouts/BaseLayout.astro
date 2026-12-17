@@ -8,6 +8,7 @@ import AuthorCard from '@/components/AuthorCard.astro';
 import TocCard from '@/components/TocCard.astro';
 import SearchModal from '@/components/SearchModal.astro';
 import FloatingControls from '@/components/FloatingControls.astro';
+import { filterTocHeadings } from '@/lib/toc';
 import '@/styles/latin-fonts.css';
 import fontManifest from '@/generated/font-manifest.json';
 import '@/styles/global.css';
@@ -77,7 +78,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
 // og:image / twitter:image 必须是绝对地址，社交平台不会解析相对路径
 const ogImageUrl = ogImage ? new URL(ogImage, Astro.site ?? SITE.url).href : undefined;
 const lightboxMode = SITE.features.lightbox;
-const visibleHeadings = headings.filter((h) => h.depth >= 1 && h.depth <= 4);
+const visibleHeadings = filterTocHeadings(headings);
 const hasRightToc = SITE.features.toc && visibleHeadings.length > 0;
 const isDesktopScaledUp = SITE.appearance.desktopScale > 100;
 const desktopTocBreakpointClass = isDesktopScaledUp
@@ -279,10 +280,21 @@ const origins = Array.from(
           }
         }
 
-        // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）
+        // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）。
+        // 只认「触发过 error」或「window load 时仍没有 sheet」的链接（Chrome 加载失败时 sheet 也可能非空，
+        // 所以以 error 标记为准）；动态插入后还在加载的样式表（Fancybox CSS、切页带来的新样式）
+        // 此时也没有 sheet，但不能当成失效删除或触发整页刷新。
         function isBrokenLink(el) {
-          if (el.dataset.pending === '1') return false;
-          return el.dataset.loadFailed === '1' || !el.sheet;
+          return el.dataset.loadFailed === '1';
+        }
+
+        // window load 会等首屏全部样式表（含 media=print 的字体 CSS）结束，此时仍没有 sheet 的就是加载失败
+        function markUnloadedStylesheets() {
+          var links = document.querySelectorAll('head link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            var el = links[i];
+            if (!el.sheet && el.dataset.pending !== '1') el.dataset.loadFailed = '1';
+          }
         }
 
         function hasBrokenCriticalStylesheet() {
@@ -440,6 +452,7 @@ const origins = Array.from(
           );
 
           window.addEventListener('load', function () {
+            markUnloadedStylesheets();
             activateFonts();
             scheduleExtFontWarmup();
             if (navigator.onLine !== false) {

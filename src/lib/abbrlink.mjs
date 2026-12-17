@@ -47,14 +47,29 @@ export function collectExistingAbbrlinks(postsDir) {
   return used;
 }
 
+/**
+ * 生成写入 front-matter 的 abbrlink 值。
+ * CRC32 结果偶尔是全数字（如 01234567），不加引号会被 YAML 解析成数字 1234567，地址随之改变；
+ * 只要原样解析回来不是同一个字符串，就加上单引号。
+ */
+export function formatAbbrlinkYaml(link) {
+  let parsed;
+  try {
+    parsed = yaml.load(link);
+  } catch {
+    parsed = undefined;
+  }
+  return parsed === link ? link : `'${link}'`;
+}
+
 export function generateUniqueAbbrlink({ title, date, fallbackName = '', existingSet }) {
   const seedBase = `${String(title || fallbackName).trim()}|${String(date || '').trim()}`;
   let candidate = crc32Hex(seedBase);
   let attempt = 1;
-  while (existingSet.has(candidate)) {
+  while (existingSet.has(candidate.toLowerCase())) {
     candidate = crc32Hex(`${seedBase}|${attempt++}`);
   }
-  existingSet.add(candidate);
+  existingSet.add(candidate.toLowerCase());
   return candidate;
 }
 
@@ -74,10 +89,20 @@ export function ensureAbbrlinks({
   const files = listPostFiles(postsDir);
 
   const existingMap = collectExistingAbbrlinks(postsDir);
-  const existingSet = new Set(existingMap.keys());
-
+  // 只差大小写的短链（如 AbC 与 abc）在 Windows / macOS 上会输出到同一个目录，也按重复处理
+  const existingSet = new Set(Array.from(existingMap.keys(), (k) => k.toLowerCase()));
+  const byLowerCase = new Map();
   for (const [link, owners] of existingMap.entries()) {
+    const key = link.toLowerCase();
+    if (!byLowerCase.has(key)) byLowerCase.set(key, { links: [], files: [] });
+    const group = byLowerCase.get(key);
+    group.links.push(link);
+    group.files.push(...owners);
+  }
+
+  for (const { links, files: owners } of byLowerCase.values()) {
     if (owners.length > 1) {
+      const link = links.join(' / ');
       duplicates.push({ abbrlink: link, files: owners });
       if (!quiet) {
         console.warn(`[abbrlink] 警告：重复的 abbrlink "${link}" 出现在：${owners.join(', ')}`);
@@ -120,13 +145,14 @@ export function ensureAbbrlinks({
     });
 
     // 若存在空的 `abbrlink:` 行则原地补值，否则插入在 `date:` 行后（无 `date:` 则追加到 front-matter 末尾）
+    const yamlValue = formatAbbrlinkYaml(link);
     let nextFm = fmBody;
     if (/^abbrlink:\s*$/m.test(nextFm)) {
-      nextFm = nextFm.replace(/^abbrlink:\s*$/m, `abbrlink: ${link}`);
+      nextFm = nextFm.replace(/^abbrlink:\s*$/m, `abbrlink: ${yamlValue}`);
     } else if (/^date:.*$/m.test(nextFm)) {
-      nextFm = nextFm.replace(/^(date:.*)$/m, `$1${eol}abbrlink: ${link}`);
+      nextFm = nextFm.replace(/^(date:.*)$/m, `$1${eol}abbrlink: ${yamlValue}`);
     } else {
-      nextFm = `${nextFm}${eol}abbrlink: ${link}`;
+      nextFm = `${nextFm}${eol}abbrlink: ${yamlValue}`;
     }
 
     if (writeBack) {

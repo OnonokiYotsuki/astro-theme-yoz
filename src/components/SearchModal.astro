@@ -163,12 +163,28 @@ const hotTags = (await getTagCounts()).slice(0, 8);
       .replace(/"/g, '&quot;');
   }
 
-  /** 只保留 Pagefind 摘要里的 <mark> 高亮标签，过滤其他任何 HTML */
+  /**
+   * Pagefind 的摘要已把正文里的 < > 转义为 &lt; &gt;，只额外插入 <mark> 高亮。
+   * 先按 <mark> 切开、还原转义，再对每段文本重新转义，避免出现字面量 &lt;，也不放行任何其他 HTML。
+   */
   function sanitizeExcerpt(raw: string): string {
-    const escaped = escapeHtml(raw);
-    return escaped
-      .replace(/&lt;mark&gt;/g, '<mark class="search-mark">')
-      .replace(/&lt;\/mark&gt;/g, '</mark>');
+    let open = false;
+    return raw
+      .split(/(<\/?mark>)/)
+      .map((part) => {
+        if (part === '<mark>') {
+          if (open) return '';
+          open = true;
+          return '<mark class="search-mark">';
+        }
+        if (part === '</mark>') {
+          if (!open) return '';
+          open = false;
+          return '</mark>';
+        }
+        return escapeHtml(part.replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+      })
+      .join('') + (open ? '</mark>' : '');
   }
 
   let searchController: AbortController | null = null;
