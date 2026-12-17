@@ -114,6 +114,22 @@ function extractSummaryPlain(body, maxLen = 160) {
   return plain.length <= maxLen ? plain : `${plain.slice(0, maxLen).trim()}…`;
 }
 
+function listTemplateFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true })
+    .map((f) => String(f))
+    .filter((f) => /\.(astro|ts)$/.test(f))
+    .map((f) => resolve(dir, f));
+}
+
+/** 去掉 HTML / JSX / JS 注释，避免把代码注释里的中文打进字体子集 */
+function stripTemplateComments(src) {
+  return src
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+}
+
 /**
  * 收集全站字符集并拆分为互斥的 core（站点配置 + 首页首屏 + 导航/UI/标签）与 ext（其余文章/内文标题）。
  */
@@ -226,7 +242,15 @@ function collectPublicCharSets(rootDir) {
     addSansNonAscii(readFileSync(friendsPath, 'utf8'), false);
   }
 
-  // 3. 追番首屏默认「在看」前 10 条（其余 Tab 稀有汉字优雅回退至 Google 词频分片）
+  // 3. 组件 / 页面 / 布局模板里写死的界面文字（如友链页说明、加载失败提示）。
+  //    去掉注释后只收进 ext：用到这些字的页面才会下载，首屏 core 子集体积不变
+  for (const dir of ['components', 'layouts', 'pages']) {
+    for (const file of listTemplateFiles(resolve(rootDir, 'src', dir))) {
+      addSansNonAscii(stripTemplateComments(readFileSync(file, 'utf8')), false);
+    }
+  }
+
+  // 4. 追番首屏默认「在看」前 10 条（其余 Tab 稀有汉字优雅回退至 Google 词频分片）
   const bgmFallback = resolve(rootDir, 'src', 'data', 'bangumi-fallback.json');
   const bgmLive = resolve(rootDir, 'node_modules', '.astro-bangumi', 'bangumi-data.json');
   try {
