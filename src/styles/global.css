@@ -89,10 +89,10 @@ html[data-light-theme="pure"]:not(.dark) {
   --blog-code-bg: #0c0c0e;
   --blog-code-header: #161619;
   --blog-inline-code-bg: rgba(255, 255, 255, 0.11);
-  --blog-link: #7da6ca;
-  --blog-link-hover: #a7c7e4;
-  --blog-link-line: rgba(125, 166, 202, 0.36);
-  --blog-link-line-hover: rgba(167, 199, 228, 0.88);
+  --blog-link: #60a5fa;
+  --blog-link-hover: #93c5fd;
+  --blog-link-line: rgba(96, 165, 250, 0.4);
+  --blog-link-line-hover: rgba(147, 197, 253, 0.75);
 
   /* 深色背景白字因视网膜光晕天生显粗，整体下调 15–25 单位更通透 */
   --weight-brand: 550;
