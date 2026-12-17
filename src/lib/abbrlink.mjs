@@ -47,6 +47,21 @@ export function collectExistingAbbrlinks(postsDir) {
   return used;
 }
 
+/**
+ * 生成写入 front-matter 的 abbrlink 值。
+ * CRC32 结果偶尔是全数字（如 01234567），不加引号会被 YAML 解析成数字 1234567，地址随之改变；
+ * 只要原样解析回来不是同一个字符串，就加上单引号。
+ */
+export function formatAbbrlinkYaml(link) {
+  let parsed;
+  try {
+    parsed = yaml.load(link);
+  } catch {
+    parsed = undefined;
+  }
+  return parsed === link ? link : `'${link}'`;
+}
+
 export function generateUniqueAbbrlink({ title, date, fallbackName = '', existingSet }) {
   const seedBase = `${String(title || fallbackName).trim()}|${String(date || '').trim()}`;
   let candidate = crc32Hex(seedBase);
@@ -120,13 +135,14 @@ export function ensureAbbrlinks({
     });
 
     // 若存在空的 `abbrlink:` 行则原地补值，否则插入在 `date:` 行后（无 `date:` 则追加到 front-matter 末尾）
+    const yamlValue = formatAbbrlinkYaml(link);
     let nextFm = fmBody;
     if (/^abbrlink:\s*$/m.test(nextFm)) {
-      nextFm = nextFm.replace(/^abbrlink:\s*$/m, `abbrlink: ${link}`);
+      nextFm = nextFm.replace(/^abbrlink:\s*$/m, `abbrlink: ${yamlValue}`);
     } else if (/^date:.*$/m.test(nextFm)) {
-      nextFm = nextFm.replace(/^(date:.*)$/m, `$1${eol}abbrlink: ${link}`);
+      nextFm = nextFm.replace(/^(date:.*)$/m, `$1${eol}abbrlink: ${yamlValue}`);
     } else {
-      nextFm = `${nextFm}${eol}abbrlink: ${link}`;
+      nextFm = `${nextFm}${eol}abbrlink: ${yamlValue}`;
     }
 
     if (writeBack) {

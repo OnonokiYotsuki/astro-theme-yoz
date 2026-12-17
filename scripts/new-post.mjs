@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { collectExistingAbbrlinks, generateUniqueAbbrlink } from '../src/lib/abbrlink.mjs';
+import { collectExistingAbbrlinks, formatAbbrlinkYaml, generateUniqueAbbrlink } from '../src/lib/abbrlink.mjs';
 
 function formatLocalDate(d = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -156,7 +156,7 @@ async function main() {
     process.exit(1);
   }
 
-  const lines = ['---', `title: ${yamlQuoteIfNeeded(opts.title)}`, `date: ${dateStr}`, `abbrlink: ${abbrlink}`];
+  const lines = ['---', `title: ${yamlQuoteIfNeeded(opts.title)}`, `date: ${dateStr}`, `abbrlink: ${formatAbbrlinkYaml(abbrlink)}`];
 
   if (opts.tags.length > 0) {
     lines.push('tags:');
