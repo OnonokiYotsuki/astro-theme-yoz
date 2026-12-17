@@ -390,8 +390,8 @@ html[data-motion="off"] *::after {
 }
 
 .popover-toc-active {
-  background-color: #18181b;
-  color: #ffffff !important;
+  background-color: rgba(24, 24, 27, 0.07);
+  color: #18181b !important;
   font-weight: var(--weight-subhead);
 }
 
@@ -400,8 +400,8 @@ html[data-motion="off"] *::after {
 }
 
 .dark .popover-toc-active {
-  background-color: #f4f4f5;
-  color: #09090b !important;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff !important;
 }
 
 .dark .popover-toc-active .popover-toc-text {
