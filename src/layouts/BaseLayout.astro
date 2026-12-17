@@ -175,8 +175,9 @@ const origins = Array.from(
       name="theme-color"
       content={SITE.appearance.lightTheme === 'paper' ? '#f7f7f5' : '#ffffff'}
       media="(prefers-color-scheme: light)"
+      data-scheme="light"
     />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" data-scheme="dark" />
     {noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
 
     <!-- Open Graph -->
@@ -261,6 +262,21 @@ const origins = Array.from(
             stored === 'dark' ||
             (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           target.classList.toggle('dark', isDark);
+          syncThemeColor(target, isDark, Boolean(stored));
+        }
+
+        // 手动指定深浅色时让地址栏 theme-color 跟随页面而不是系统；跟随系统时恢复原 media 条件
+        function syncThemeColor(root, isDark, overridden) {
+          var metas = root.querySelectorAll('meta[name="theme-color"][data-scheme]');
+          for (var i = 0; i < metas.length; i++) {
+            var scheme = metas[i].getAttribute('data-scheme');
+            var media = overridden
+              ? scheme === (isDark ? 'dark' : 'light')
+                ? 'all'
+                : 'not all'
+              : '(prefers-color-scheme: ' + scheme + ')';
+            if (metas[i].getAttribute('media') !== media) metas[i].setAttribute('media', media);
+          }
         }
 
         // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）

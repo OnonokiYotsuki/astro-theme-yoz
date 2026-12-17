@@ -69,30 +69,42 @@ const currentPath = Astro.url.pathname;
 
     <!-- 右侧工具栏（严格对齐 2024 blog.ichr.me 顺序：暗色切换 → 搜索 → RSS） -->
     <div class="relative flex flex-row items-center gap-4">
-      <!-- 原版 2024 风格暗色模式下拉切换 -->
+      <!-- 一键切换深浅色：浅色时显示太阳、深色时显示月亮，图标由 html.dark 纯 CSS 切换，切页与首屏均无闪烁 -->
       <button
         id="toggle-theme-button"
         type="button"
-        aria-label="切换配色模式"
-        class="cursor-pointer text-[#666] transition-colors hover:text-black focus:outline-none dark:text-[#888] dark:hover:text-white"
+        aria-label="切换深浅色模式"
+        title="切换深浅色模式"
+        class="cursor-pointer text-[#666] transition-[color,transform] duration-150 hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current active:scale-90 dark:text-[#888] dark:hover:text-white"
       >
         <svg
           width="24"
           height="24"
-          class="m-auto size-6"
-          stroke="currentColor"
+          class="m-auto block size-6 dark:hidden"
           fill="none"
+          stroke="currentColor"
           stroke-width="2"
           viewBox="0 0 24 24"
           stroke-linecap="round"
           stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-          <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path>
-          <path d="M12 3v18"></path>
-          <path d="M12 14l7 -7"></path>
-          <path d="M12 19l8.5 -8.5"></path>
-          <path d="M12 9l4.5 -4.5"></path>
+          <circle cx="12" cy="12" r="5"></circle>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+        </svg>
+        <svg
+          width="24"
+          height="24"
+          class="m-auto hidden size-6 dark:block"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
         </svg>
       </button>
 
@@ -104,7 +116,7 @@ const currentPath = Astro.url.pathname;
             type="button"
             aria-label="搜索文章"
             title="搜索文章 (Ctrl+K)"
-            class="cursor-pointer text-[#666] transition-colors hover:text-black focus:outline-none dark:text-[#888] dark:hover:text-white"
+            class="cursor-pointer text-[#666] transition-colors hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current dark:text-[#888] dark:hover:text-white"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -125,68 +137,9 @@ const currentPath = Astro.url.pathname;
         )
       }
 
-      <div
-        id="toggle-theme-dropdown"
-        hidden
-        class="pointer-events-none absolute top-12 right-0 origin-top-right scale-95 opacity-0 transition-all duration-150 ease-out"
-      >
-        <div
-          id="toggle-theme-menu"
-          class="mt-1 box-content block min-w-32 rounded-lg border bg-white p-1.5 shadow-lg dark:bg-[#0a0a0a] dark:shadow-black/60"
-        >
-          <button
-            type="button"
-            data-theme-choice="light"
-            class="theme-choice-btn mx-auto flex w-full cursor-pointer flex-row items-center rounded-md p-2 text-sm text-black/60 hover:bg-black/10 dark:text-white/60 dark:hover:bg-white/20"
-          >
-            <span class="theme-check mr-1 inline-flex w-4 justify-center opacity-0">
-              <svg width="14" height="14" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-              </svg>
-            </span>
-            <svg width="16" height="16" class="mr-2 size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="5"></circle>
-              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
-            </svg>
-            <span class="break-keep">浅色</span>
-          </button>
-          <button
-            type="button"
-            data-theme-choice="dark"
-            class="theme-choice-btn mx-auto flex w-full cursor-pointer flex-row items-center rounded-md p-2 text-sm text-black/60 hover:bg-black/10 dark:text-white/60 dark:hover:bg-white/20"
-          >
-            <span class="theme-check mr-1 inline-flex w-4 justify-center opacity-0">
-              <svg width="14" height="14" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-              </svg>
-            </span>
-            <svg width="16" height="16" class="mr-2 size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
-            </svg>
-            <span class="break-keep">深色</span>
-          </button>
-          <button
-            type="button"
-            data-theme-choice="system"
-            class="theme-choice-btn mx-auto flex w-full cursor-pointer flex-row items-center rounded-md p-2 text-sm text-black/60 hover:bg-black/10 dark:text-white/60 dark:hover:bg-white/20"
-          >
-            <span class="theme-check mr-1 inline-flex w-4 justify-center opacity-0">
-              <svg width="14" height="14" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-              </svg>
-            </span>
-            <svg width="16" height="16" class="mr-2 size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-              <path d="M8 21h8M12 17v4"></path>
-            </svg>
-            <span class="break-keep">系统</span>
-          </button>
-        </div>
-      </div>
-
       <!-- RSS 图标 -->
       <a
-        class="text-[#666] transition-colors hover:text-black focus:outline-none dark:text-[#888] dark:hover:text-white"
+        class="text-[#666] transition-colors hover:text-black rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current dark:text-[#888] dark:hover:text-white"
         target="_blank"
         rel="noopener noreferrer"
         href="/rss.xml"
@@ -244,52 +197,61 @@ const currentPath = Astro.url.pathname;
 </div>
 
 <script>
-  // 部分浏览器（如禁用网站数据的 Safari）访问 localStorage 会抛错，读写都做保护，避免整个头部脚本失效
-  function readStoredScheme(): string | null {
+  type Scheme = 'light' | 'dark';
+  const STORAGE_KEY = 'user-color-scheme';
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  // 隐私模式或禁用网站数据时访问 localStorage 会抛错，统一兜底
+  function readStoredScheme(): Scheme | null {
     try {
-      return localStorage.getItem('user-color-scheme');
+      const val = localStorage.getItem(STORAGE_KEY);
+      return val === 'light' || val === 'dark' ? val : null;
     } catch {
       return null;
     }
   }
 
-  function writeStoredScheme(value: 'light' | 'dark' | null) {
+  function writeStoredScheme(val: Scheme | null) {
     try {
-      if (value) localStorage.setItem('user-color-scheme', value);
-      else localStorage.removeItem('user-color-scheme');
+      if (val) localStorage.setItem(STORAGE_KEY, val);
+      else localStorage.removeItem(STORAGE_KEY);
     } catch {
-      // ignore storage errors in restricted browsers
+      // 无法持久化时仅本页生效
     }
   }
 
-  function getStoredTheme(): 'light' | 'dark' | 'system' {
-    const val = readStoredScheme();
-    if (val === 'light' || val === 'dark') return val;
-    return 'system';
+  // 切换瞬间临时禁用全站 transition，避免几百个元素同时做颜色过渡造成卡顿与色块错位
+  function setDark(isDark: boolean) {
+    const root = document.documentElement;
+    if (root.classList.contains('dark') === isDark) return;
+    const style = document.createElement('style');
+    style.textContent = '*,*::before,*::after{transition:none!important}';
+    document.head.appendChild(style);
+    root.classList.toggle('dark', isDark);
+    void window.getComputedStyle(document.body).color;
+    requestAnimationFrame(() => style.remove());
   }
 
-  function applyTheme(choice: 'light' | 'dark' | 'system') {
-    if (choice === 'system') {
-      writeStoredScheme(null);
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.classList.toggle('dark', prefersDark);
-    } else if (choice === 'dark') {
-      writeStoredScheme('dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      writeStoredScheme('light');
-      document.documentElement.classList.remove('dark');
-    }
-    syncThemeCheckmarks(choice);
-  }
-
-  function syncThemeCheckmarks(choice: 'light' | 'dark' | 'system') {
-    document.querySelectorAll<HTMLButtonElement>('.theme-choice-btn').forEach((btn) => {
-      const check = btn.querySelector('.theme-check');
-      const active = btn.dataset.themeChoice === choice;
-      check?.classList.toggle('opacity-100', active);
-      check?.classList.toggle('opacity-0', !active);
+  // 同步地址栏 theme-color；记录写入失败时仍按本页实际深浅色处理
+  function syncThemeColor(isDark: boolean) {
+    const overridden = isDark !== darkQuery.matches;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][data-scheme]').forEach((meta) => {
+      const scheme = meta.dataset.scheme;
+      const media = overridden
+        ? scheme === (isDark ? 'dark' : 'light')
+          ? 'all'
+          : 'not all'
+        : `(prefers-color-scheme: ${scheme})`;
+      if (meta.getAttribute('media') !== media) meta.setAttribute('media', media);
     });
+  }
+
+  function syncThemeButton() {
+    const btn = document.getElementById('toggle-theme-button');
+    if (!btn) return;
+    const label = document.documentElement.classList.contains('dark') ? '切换到浅色模式' : '切换到深色模式';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
   }
 
   let headerController: AbortController | null = null;
@@ -300,7 +262,6 @@ const currentPath = Astro.url.pathname;
     const { signal } = headerController;
 
     const themeBtn = document.getElementById('toggle-theme-button');
-    const dropdown = document.getElementById('toggle-theme-dropdown');
     const mobileBtn = document.getElementById('mobile-menu-btn');
     const mobileDrawer = document.getElementById('mobile-menu-drawer');
     const mobileBackdrop = document.getElementById('mobile-menu-backdrop');
@@ -355,63 +316,20 @@ const currentPath = Astro.url.pathname;
       }
     };
 
-    let isThemeOpen = false;
-    let themeHideTimer: ReturnType<typeof setTimeout> | null = null;
-    const setThemeOpen = (open: boolean, immediate = false) => {
-      isThemeOpen = open;
-      if (themeHideTimer) {
-        clearTimeout(themeHideTimer);
-        themeHideTimer = null;
-      }
-      if (open) {
-        if (dropdown) dropdown.hidden = false;
-        void dropdown?.offsetWidth;
-        dropdown?.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
-        dropdown?.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
-      } else {
-        dropdown?.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
-        dropdown?.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-        if (immediate) {
-          if (dropdown) dropdown.hidden = true;
-        } else {
-          themeHideTimer = setTimeout(() => {
-            if (!isThemeOpen && dropdown) dropdown.hidden = true;
-          }, 170);
-        }
-      }
-    };
+    syncThemeButton();
 
-    syncThemeCheckmarks(getStoredTheme());
-
+    // 单击反转深浅色；与系统偏好一致时清除记录，恢复“跟随系统”
     themeBtn?.addEventListener(
       'click',
-      (e) => {
-        e.stopPropagation();
-        setThemeOpen(!isThemeOpen);
+      () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        setDark(nextDark);
+        writeStoredScheme(nextDark === darkQuery.matches ? null : nextDark ? 'dark' : 'light');
+        syncThemeColor(nextDark);
+        syncThemeButton();
       },
       { signal },
     );
-
-    document.querySelectorAll<HTMLButtonElement>('.theme-choice-btn').forEach((btn) => {
-      btn.addEventListener(
-        'click',
-        () => {
-          const choice = btn.dataset.themeChoice as 'light' | 'dark' | 'system';
-          applyTheme(choice);
-          setThemeOpen(false);
-        },
-        { signal },
-      );
-    });
-
-    const closeDropdown = (e: MouseEvent) => {
-      if (!isThemeOpen) return;
-      const target = e.target as Element | null;
-      if (!target?.closest('#toggle-theme-button') && !target?.closest('#toggle-theme-dropdown')) {
-        setThemeOpen(false);
-      }
-    };
-    document.addEventListener('click', closeDropdown, { signal });
 
     mobileBtn?.addEventListener(
       'click',
@@ -429,24 +347,23 @@ const currentPath = Astro.url.pathname;
     const onEscMobile = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isMobileOpen) setMobileOpen(false);
-        if (isThemeOpen) setThemeOpen(false);
       }
     };
     window.addEventListener('keydown', onEscMobile, { signal });
 
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = () => {
-      if (getStoredTheme() === 'system') applyTheme('system');
+    // 未手动指定时实时跟随系统深浅色变化
+    const onSystemChange = (e: MediaQueryListEvent) => {
+      if (readStoredScheme()) return;
+      setDark(e.matches);
+      syncThemeButton();
     };
-    mq.addEventListener('change', onSystemChange, { signal });
+    darkQuery.addEventListener('change', onSystemChange, { signal });
 
     document.addEventListener(
       'astro:before-swap',
       () => {
         if (mobileHideTimer) clearTimeout(mobileHideTimer);
-        if (themeHideTimer) clearTimeout(themeHideTimer);
         setMobileOpen(false, true);
-        setThemeOpen(false, true);
         headerController?.abort();
       },
       { once: true, signal },

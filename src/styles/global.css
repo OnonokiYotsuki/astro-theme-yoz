@@ -89,10 +89,10 @@ html[data-light-theme="pure"]:not(.dark) {
   --blog-code-bg: #0c0c0e;
   --blog-code-header: #161619;
   --blog-inline-code-bg: rgba(255, 255, 255, 0.11);
-  --blog-link: #7da6ca;
-  --blog-link-hover: #a7c7e4;
-  --blog-link-line: rgba(125, 166, 202, 0.36);
-  --blog-link-line-hover: rgba(167, 199, 228, 0.88);
+  --blog-link: #60a5fa;
+  --blog-link-hover: #93c5fd;
+  --blog-link-line: rgba(96, 165, 250, 0.4);
+  --blog-link-line-hover: rgba(147, 197, 253, 0.75);
 
   /* 深色背景白字因视网膜光晕天生显粗，整体下调 15–25 单位更通透 */
   --weight-brand: 550;
@@ -390,8 +390,8 @@ html[data-motion="off"] *::after {
 }
 
 .popover-toc-active {
-  background-color: #18181b;
-  color: #ffffff !important;
+  background-color: rgba(24, 24, 27, 0.07);
+  color: #18181b !important;
   font-weight: var(--weight-subhead);
 }
 
@@ -400,12 +400,38 @@ html[data-motion="off"] *::after {
 }
 
 .dark .popover-toc-active {
-  background-color: #f4f4f5;
-  color: #09090b !important;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff !important;
 }
 
 .dark .popover-toc-active .popover-toc-text {
   font-weight: 545;
+}
+
+/* 暗色模式图片护眼：正文配图、文章封面（含 SVG 插画封面）、追番海报适度压暗；头像、正文里的 SVG 图标与表情不处理。
+   brightness 降亮度、contrast 略补对比，避免发灰；不动饱和度和色相，避免偏色。
+   悬停、键盘聚焦时恢复原图；灯箱里的大图在文章容器之外，天然显示原图。
+   可给单张图片加 data-no-dim 跳过。 */
+.dark :is([data-cover-box], .bangumi-picture) img:not([data-no-dim]),
+.dark .article-prose img:not([src$=".svg" i], [src^="data:image/svg"], .emoji, [data-no-dim]) {
+  filter: brightness(0.82) contrast(1.06);
+  transition: filter 0.3s ease;
+}
+
+.dark .article-prose img:hover,
+.dark .article-prose a:focus-visible img,
+.dark [data-cover-box]:hover img,
+.dark .post-card-surface:hover [data-cover-box] img,
+.dark .post-card-surface:focus-within [data-cover-box] img,
+.dark .bangumi-picture a:hover img,
+.dark .bangumi-picture a:focus-visible img {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark :is(.article-prose, [data-cover-box], .bangumi-picture) img {
+    transition: none;
+  }
 }
 
 /* 细滚动条，彻底适配 Windows 明暗模式（追番样式已拆至 bangumi.css 按需加载） */
