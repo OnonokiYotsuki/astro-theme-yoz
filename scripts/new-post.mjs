@@ -141,7 +141,7 @@ async function main() {
   mkdirSync(postsDir, { recursive: true });
 
   const dateStr = formatLocalDate(new Date());
-  const existingSet = new Set(collectExistingAbbrlinks(postsDir).keys());
+  const existingSet = new Set(Array.from(collectExistingAbbrlinks(postsDir).keys(), (k) => k.toLowerCase()));
   const abbrlink = generateUniqueAbbrlink({
     title: opts.title,
     date: dateStr,

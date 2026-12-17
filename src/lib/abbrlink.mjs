@@ -66,10 +66,10 @@ export function generateUniqueAbbrlink({ title, date, fallbackName = '', existin
   const seedBase = `${String(title || fallbackName).trim()}|${String(date || '').trim()}`;
   let candidate = crc32Hex(seedBase);
   let attempt = 1;
-  while (existingSet.has(candidate)) {
+  while (existingSet.has(candidate.toLowerCase())) {
     candidate = crc32Hex(`${seedBase}|${attempt++}`);
   }
-  existingSet.add(candidate);
+  existingSet.add(candidate.toLowerCase());
   return candidate;
 }
 
@@ -89,10 +89,20 @@ export function ensureAbbrlinks({
   const files = listPostFiles(postsDir);
 
   const existingMap = collectExistingAbbrlinks(postsDir);
-  const existingSet = new Set(existingMap.keys());
-
+  // 只差大小写的短链（如 AbC 与 abc）在 Windows / macOS 上会输出到同一个目录，也按重复处理
+  const existingSet = new Set(Array.from(existingMap.keys(), (k) => k.toLowerCase()));
+  const byLowerCase = new Map();
   for (const [link, owners] of existingMap.entries()) {
+    const key = link.toLowerCase();
+    if (!byLowerCase.has(key)) byLowerCase.set(key, { links: [], files: [] });
+    const group = byLowerCase.get(key);
+    group.links.push(link);
+    group.files.push(...owners);
+  }
+
+  for (const { links, files: owners } of byLowerCase.values()) {
     if (owners.length > 1) {
+      const link = links.join(' / ');
       duplicates.push({ abbrlink: link, files: owners });
       if (!quiet) {
         console.warn(`[abbrlink] 警告：重复的 abbrlink "${link}" 出现在：${owners.join(', ')}`);
