@@ -279,10 +279,21 @@ const origins = Array.from(
           }
         }
 
-        // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）
+        // O(1) 检查样式表是否失效（不遍历 cssRules，避免点击瞬间同步构造 CSSOM 卡顿）。
+        // 只认「触发过 error」或「window load 时仍没有 sheet」的链接（Chrome 加载失败时 sheet 也可能非空，
+        // 所以以 error 标记为准）；动态插入后还在加载的样式表（Fancybox CSS、切页带来的新样式）
+        // 此时也没有 sheet，但不能当成失效删除或触发整页刷新。
         function isBrokenLink(el) {
-          if (el.dataset.pending === '1') return false;
-          return el.dataset.loadFailed === '1' || !el.sheet;
+          return el.dataset.loadFailed === '1';
+        }
+
+        // window load 会等首屏全部样式表（含 media=print 的字体 CSS）结束，此时仍没有 sheet 的就是加载失败
+        function markUnloadedStylesheets() {
+          var links = document.querySelectorAll('head link[rel="stylesheet"]');
+          for (var i = 0; i < links.length; i++) {
+            var el = links[i];
+            if (!el.sheet && el.dataset.pending !== '1') el.dataset.loadFailed = '1';
+          }
         }
 
         function hasBrokenCriticalStylesheet() {
@@ -440,6 +451,7 @@ const origins = Array.from(
           );
 
           window.addEventListener('load', function () {
+            markUnloadedStylesheets();
             activateFonts();
             scheduleExtFontWarmup();
             if (navigator.onLine !== false) {
