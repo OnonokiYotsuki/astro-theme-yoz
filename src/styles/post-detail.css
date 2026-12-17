@@ -413,3 +413,17 @@ html[data-typography="editorial"] .article-prose :where(h1, h2, h3, h4):not(:whe
   filter: invert(1);
   opacity: 0.075;
 }
+
+/* 手机端暗色模式：正文卡片去掉顶部与左右边框、取消圆角，只保留底边分隔，让黑底上的正文更通透；日间模式保留卡片边框 */
+@media (max-width: 768px) {
+  .dark main article.surface-card {
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+  }
+
+  .dark main article.surface-card > [data-cover-box] {
+    border-radius: 0;
+  }
+}
