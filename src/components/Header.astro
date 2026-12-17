@@ -232,6 +232,20 @@ const currentPath = Astro.url.pathname;
     requestAnimationFrame(() => style.remove());
   }
 
+  // 同步地址栏 theme-color；记录写入失败时仍按本页实际深浅色处理
+  function syncThemeColor(isDark: boolean) {
+    const overridden = isDark !== darkQuery.matches;
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][data-scheme]').forEach((meta) => {
+      const scheme = meta.dataset.scheme;
+      const media = overridden
+        ? scheme === (isDark ? 'dark' : 'light')
+          ? 'all'
+          : 'not all'
+        : `(prefers-color-scheme: ${scheme})`;
+      if (meta.getAttribute('media') !== media) meta.setAttribute('media', media);
+    });
+  }
+
   function syncThemeButton() {
     const btn = document.getElementById('toggle-theme-button');
     if (!btn) return;
@@ -311,6 +325,7 @@ const currentPath = Astro.url.pathname;
         const nextDark = !document.documentElement.classList.contains('dark');
         setDark(nextDark);
         writeStoredScheme(nextDark === darkQuery.matches ? null : nextDark ? 'dark' : 'light');
+        syncThemeColor(nextDark);
         syncThemeButton();
       },
       { signal },
