@@ -427,3 +427,8 @@ html[data-typography="editorial"] .article-prose :where(h1, h2, h3, h4):not(:whe
     border-radius: 0;
   }
 }
+
+/* 日间模式：正文图片加极淡细边，防止白底截图融进白色卡片 */
+html:not(.dark) .article-prose img {
+  border: 1px solid rgba(24, 24, 27, 0.08);
+}
