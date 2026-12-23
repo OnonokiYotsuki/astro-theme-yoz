@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import yaml from 'js-yaml';
 import { listPostFiles } from '../lib/post-files.mjs';
+import { createTagResolver, loadTagRules, tagRulesPath } from '../lib/tag-rules.mjs';
 
 const SERIF_SOURCES = [
   'https://github.com/adobe-fonts/source-han-serif/raw/release/Variable/WOFF2/TTF/Subset/SourceHanSerifCN-VF.ttf.woff2',
@@ -178,6 +179,8 @@ function collectPublicCharSets(rootDir) {
 
   // 1. 文章目录
   const postsDir = resolve(rootDir, 'src', 'content', 'posts');
+  // 标签页显示的是正式名，它的用字未必出现在文章里
+  const resolveTag = createTagResolver(loadTagRules(tagRulesPath(rootDir)));
   const parsedPosts = [];
   if (existsSync(postsDir)) {
     for (const file of listPostFiles(postsDir)) {
@@ -206,7 +209,7 @@ function collectPublicCharSets(rootDir) {
     addSerif(data.title, isHomePage);
     addSansNonAscii(data.title, isHomePage);
     if (Array.isArray(data.tags)) {
-      for (const tag of data.tags) {
+      for (const tag of data.tags.map((t) => resolveTag(String(t ?? '')))) {
         addSerif(tag, false);
         addSansNonAscii(tag, true);
       }

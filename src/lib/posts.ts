@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { createTagResolver, loadTagRules, resolveTags } from './tag-rules.mjs';
 
 export type PostEntry = CollectionEntry<'posts'>;
 
@@ -147,8 +148,17 @@ function unifyTagCase(posts: PostEntry[]): PostEntry[] {
   });
 }
 
+/** 按 src/data/tags.yml 把旧名换成正式名，并去掉同一篇里的重复标签 */
+function applyTagRules(posts: PostEntry[]): PostEntry[] {
+  const resolveTag = createTagResolver(loadTagRules());
+  return posts.map((post) => ({
+    ...post,
+    data: { ...post.data, tags: resolveTags(post.data.tags, resolveTag) },
+  }));
+}
+
 async function getPublishedPosts(): Promise<PostEntry[]> {
-  return unifyTagCase(await getCollection('posts', ({ data }) => !data.draft));
+  return unifyTagCase(applyTagRules(await getCollection('posts', ({ data }) => !data.draft)));
 }
 
 /** 首页 / 标签页列表顺序：置顶优先，其余按日期倒序 */

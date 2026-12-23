@@ -21,7 +21,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "new": "node scripts/new-post.mjs",
-    "abbrlink": "node scripts/ensure-abbrlink.mjs"
+    "abbrlink": "node scripts/ensure-abbrlink.mjs",
+    "tags": "node scripts/tags.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
