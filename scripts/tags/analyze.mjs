@@ -1,3 +1,5 @@
+import { countTerm } from '../../src/lib/auto-tags.mjs';
+
 /**
  * 标签分析：找出疑似重复的标签，并根据正文推荐已有标签。全部在本地计算，不联网。
  */
@@ -187,14 +189,6 @@ export function digestPost(title, body) {
   add(title, 4);
   add(text, 1);
   return { title: title.toLowerCase(), headings: headings.join('\n').toLowerCase(), text: text.toLowerCase(), words };
-}
-
-function countTerm(source, term) {
-  if (!source.includes(term)) return 0;
-  if (!/^[\x20-\x7e]+$/.test(term)) return source.split(term).length - 1;
-  // 西文按整词匹配，避免 java 命中 javascript、c 命中 c++
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return source.match(new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9+#])`, 'g'))?.length ?? 0;
 }
 
 /**

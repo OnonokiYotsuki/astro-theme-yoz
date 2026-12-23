@@ -12,6 +12,7 @@
 | `npm run abbrlink -- --check` | 仅检查是否缺失或重复 `abbrlink`，不修改文件 |
 | `npm run tags` | 打开标签面板：合并重复标签、处理只有一篇文章的标签、按正文推荐标签 |
 | `npm run tags -- --check` | 仅在终端列出标签问题，不修改文件 |
+| `npm run auto-tags -- --dry-run` | 列出哪些文章会自动选标签，不联网、不修改文件（平时由 GitHub Actions 自动运行） |
 | `npm run dev` | 启动本地预览服务器（`http://localhost:4321`） |
 | `npm run check` | TypeScript 与 Astro 模板校验 |
 | `npm run build` | 执行纯静态全量构建（输出到 `dist/`） |
@@ -98,13 +99,38 @@ copyright:
 ```yaml
 aliases:
   JavaScript: [js, ES6]   # 写 js 或 ES6 都算 JavaScript
-keep:                     # 允许只有一篇文章的标签
+minPosts: 2               # 满 2 篇文章的标签才在网站上显示，改成 1 则全部显示
+keep:                     # 只有一篇文章也照常显示的标签
   - 年终总结
 distinct:                 # 看着像、其实不是一回事
   - [动漫, 动画]
 ```
 
-合并、改名或删除后，旧标签的页面（`/tags/旧名/`）不再生成。
+合并、改名、删除或因篇数不足而隐藏后，对应的标签页面（`/tags/旧名/`）不再生成。
+
+### 自动标签
+
+启用后，文章里不写 `tags`（或留空）就行：推送到 `main` 后，GitHub Actions 会请 Claude 为它选标签，并把结果提交到 `src/data/auto-tags.json`，网站随之更新。不会修改你的 `.md` 文件。
+
+**启用**：
+
+1. 在 [Claude Console](https://platform.claude.com/) 创建一个 API 密钥（按用量付费，建议同时设置消费上限）。
+2. 在博客的 GitHub 仓库 Settings → Secrets and variables → Actions 里添加名为 `ANTHROPIC_API_KEY` 的 Secret。
+3. 建议在 Settings → Actions → General 勾选「Allow GitHub Actions to create and approve pull requests」，改动较多时才能自动开 PR。
+
+不添加密钥就不会启用。启用后，没有手写标签的公开文章正文会发给 Anthropic；草稿和 Obsidian 的 `%%注释%%` 不会发送。
+
+**规则**：
+
+- 手写的标签永远优先；想改某篇的自动标签，直接在文章里写 `tags`，或在 `npm run tags` 面板里改。
+- 只从词表里选，最多 4 个。词表由你手写过两次以上的标签和 `src/data/tags.yml` 里的 `vocabulary` 组成。
+- 词表里没有合适的主题时，AI 可以提名新标签；同一个提名攒够 3 篇文章才会启用。
+- 每篇只选一次，正文长度变化很大时才重选。
+- 不想再看到某个自动标签，在面板里删除它，它会记入 `tags.yml` 的 `blocked`。
+
+**出问题时**：文章照常发布，暂时使用标题里出现的词表标签；失败的文章每天自动重试一次。密钥失效或额度用完时，Actions 会显示失败。一次要改超过 10 篇时不会直接生效，而是推到 `auto-tags-review` 分支并开 PR，合并后才生效。
+
+**注意**：自动标签会以仓库所有者的名义往 `main` 提交，所以每次写作前先拉取一次（Obsidian Git 可以开启启动时自动拉取）。默认使用 `claude-opus-5-6`，想换模型就在同一页面的 Variables 里添加 `AUTO_TAGS_MODEL`。
 
 ## 五、支持的扩展 Markdown / Obsidian 语法
 

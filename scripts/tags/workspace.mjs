@@ -1,9 +1,9 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { listPostFiles } from '../../src/lib/post-files.mjs';
-import { createTagResolver, loadTagRules, resolveTags, saveTagRules } from '../../src/lib/tag-rules.mjs';
+import { autoTagsPath, planTags, readAutoTagsSafely } from '../../src/lib/auto-tags.mjs';
+import { createTagResolver, loadTagRules, saveTagRules } from '../../src/lib/tag-rules.mjs';
 import { digestPost, findDuplicateGroups, findRelatedTags, suggestTags } from './analyze.mjs';
-import { readPost, writeTags } from './front-matter.mjs';
+import { writeTags } from './front-matter.mjs';
+import { readPosts } from './read-posts.mjs';
 
 const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const sameTag = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -22,30 +22,20 @@ function cleanTagName(value) {
  * 一个文章目录 + 一份标签规则。每次操作都现读现写磁盘上的 .md 文件，不保存任何副本，
  * 所以可以和 Obsidian 或任何编辑器同时使用。
  */
-export function createWorkspace({ postsDir, rulesPath }) {
+export function createWorkspace({ postsDir, rulesPath, autoPath = autoTagsPath() }) {
   const digests = new Map();
   const history = [];
 
-  function readAll() {
-    const posts = [];
-    const broken = [];
-    let ignored = 0;
-    for (const file of listPostFiles(postsDir)) {
-      const path = resolve(postsDir, file);
-      try {
-        const raw = readFileSync(path, 'utf8');
-        const post = readPost(raw);
-        if (!post) {
-          ignored++;
-          continue;
-        }
-        const title = String(post.data.title ?? '').trim() || file.replace(/\.mdx?$/i, '');
-        posts.push({ file, path, raw, title, rawTags: post.tags, data: post.data, body: post.body });
-      } catch (err) {
-        broken.push({ file, error: String(err instanceof Error ? (err.reason ?? err.message) : err) });
-      }
-    }
-    return { posts, broken, ignored };
+  /** 读取全部文章，tags 为最终生效的标签；auto 表示没有手写标签，标签来自自动标签存档 */
+  function readAll(rules) {
+    const { posts, broken, ignored } = readPosts(postsDir);
+    const entries = readAutoTagsSafely(autoPath);
+    const plan = planTags(posts.map(({ key, title, rawTags }) => ({ key, title, tags: rawTags })), rules, entries);
+    posts.forEach((post, i) => {
+      post.tags = plan.tags[i];
+      post.auto = plan.auto[i] && post.tags.length > 0;
+    });
+    return { posts, broken, ignored, entries };
   }
 
   function digestOf(post) {
@@ -58,12 +48,8 @@ export function createWorkspace({ postsDir, rulesPath }) {
 
   function getState() {
     const rules = loadTagRules(rulesPath);
-    const resolveTag = createTagResolver(rules);
-    const { posts, broken, ignored } = readAll();
-    for (const post of posts) {
-      post.tags = resolveTags(post.rawTags, resolveTag);
-      post.digest = digestOf(post);
-    }
+    const { posts, broken, ignored } = readAll(rules);
+    for (const post of posts) post.digest = digestOf(post);
 
     const counts = new Map();
     for (const post of posts) for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
@@ -82,8 +68,10 @@ export function createWorkspace({ postsDir, rulesPath }) {
 
     const orphans = tags
       .filter((t) => t.count === 1 && !t.keep && !grouped.has(t.name))
-      .map(({ name }) => {
-        const i = posts.findIndex((p) => p.tags.includes(name));
+      .map(({ name }) => ({ name, i: posts.findIndex((p) => p.tags.includes(name)) }))
+      // 自动标签的孤篇不用人管：网站上先隐藏，凑够篇数自然出现
+      .filter(({ i }) => !posts[i].auto)
+      .map(({ name, i }) => {
         const into = findRelatedTags(name, tags);
         return {
           tag: name,
@@ -102,11 +90,12 @@ export function createWorkspace({ postsDir, rulesPath }) {
 
     return {
       dir: postsDir,
+      minPosts: rules.minPosts,
       tags,
       groups,
       orphans,
       pending: posts
-        .filter((p) => !sameList(p.rawTags, p.tags))
+        .filter((p) => !p.auto && !sameList(p.rawTags, p.tags))
         .map((p) => ({ file: p.file, title: p.title, from: p.rawTags, to: p.tags })),
       posts: posts
         .map((p, i) => ({
@@ -116,7 +105,8 @@ export function createWorkspace({ postsDir, rulesPath }) {
           draft: p.data.draft === true,
           modified: statSync(p.path, { throwIfNoEntry: false })?.mtimeMs ?? 0,
           tags: p.tags,
-          suggest: suggestions[i],
+          auto: p.auto,
+          suggest: p.auto ? [] : suggestions[i],
         }))
         .sort((a, b) => b.modified - a.modified),
       broken,
@@ -128,14 +118,14 @@ export function createWorkspace({ postsDir, rulesPath }) {
   /**
    * 所有修改都走这里：先算好全部文件的新内容，任何一篇无法安全改写就整体放弃，再统一写入并记入撤销历史。
    * @param {string} label
-   * @param {(ctx: { rules: import('../../src/lib/tag-rules.mjs').TagRules, nameOf: (name: string, from?: string[]) => string }) =>
-   *   void | ((tags: string[], file: string) => string[])} prepare 修改规则，并返回对每篇标签（已换成正式名）的改法
+   * @param {(ctx: { rules: import('../../src/lib/tag-rules.mjs').TagRules, nameOf: (name: string, from?: string[]) => string, usedByAuto: (name: string) => boolean }) =>
+   *   void | ((tags: string[], post: { file: string, auto: boolean }) => string[])} prepare 修改规则，并返回对每篇标签（已换成正式名）的改法
    */
   function commit(label, prepare) {
     const rules = loadTagRules(rulesPath);
     const rulesBefore = JSON.stringify(rules);
     const resolveTag = createTagResolver(rules);
-    const posts = readAll().posts.map((post) => ({ ...post, tags: resolveTags(post.rawTags, resolveTag) }));
+    const { posts, entries } = readAll(rules);
 
     // 用户输入的名字对齐到已有标签：旧名换成正式名，只差大小写的用现有写法。
     // from 里的标签即将消失，不参与对齐，这样才能把「astro」改名成「Astro」
@@ -146,12 +136,15 @@ export function createWorkspace({ postsDir, rulesPath }) {
       return posts.flatMap((p) => p.tags).find((t) => sameTag(t, name) && !from.includes(t)) ?? name;
     };
 
-    const changeTags = prepare({ rules, nameOf });
+    const usedByAuto = (name) =>
+      Object.values(entries).some(({ tags, proposed }) => [...tags, ...proposed].some((t) => sameTag(resolveTag(t), name)));
+
+    const changeTags = prepare({ rules, nameOf, usedByAuto });
     const files = [];
     for (const post of changeTags ? posts : []) {
-      const next = Array.from(new Set(changeTags(post.tags, post.file)));
+      const next = Array.from(new Set(changeTags(post.tags, post)));
       // 没受影响的文章不动，哪怕它写着旧名，那是 applyRules 的事
-      if (sameList(post.rawTags, next) || (changeTags !== normalizeOnly && sameList(post.tags, next))) continue;
+      if (sameList(post.rawTags, next) || ((changeTags !== normalizeOnly || post.auto) && sameList(post.tags, next))) continue;
       try {
         files.push({ path: post.path, before: post.raw, after: writeTags(post.raw, next) });
       } catch (err) {
@@ -191,18 +184,24 @@ export function createWorkspace({ postsDir, rulesPath }) {
 
           const rename = (name) => (from.some((f) => sameTag(f, name)) ? target : name);
           rules.keep = [...new Set(rules.keep.map(rename))];
+          rules.vocabulary = [...new Set(rules.vocabulary.map(rename))];
+          rules.blocked = rules.blocked.filter((b) => !sameTag(b, target));
           rules.distinct = rules.distinct.map((g) => [...new Set(g.map(rename))]).filter((g) => g.length > 1);
         }
-        return (tags) => tags.map((tag) => targets.get(tag) ?? tag);
+        // 自动标签靠规则里的旧名生效，不往文章里写
+        return (tags, post) => (post.auto ? tags : tags.map((tag) => targets.get(tag) ?? tag));
       });
     },
 
     /** 从全部文章里删掉一个标签 */
     remove({ tag }) {
-      return commit(`已删除标签「${tag}」`, ({ rules }) => {
-        delete rules.aliases[tag];
+      return commit(`已删除标签「${tag}」`, ({ rules, usedByAuto }) => {
+        // 自动选用过的标签要明确禁用，否则下次还会出现；此时保留旧名，让它们一起失效
+        if (usedByAuto(tag)) rules.blocked.push(tag);
+        else delete rules.aliases[tag];
         rules.keep = rules.keep.filter((k) => !sameTag(k, tag));
-        return (tags) => tags.filter((t) => t !== tag);
+        rules.vocabulary = rules.vocabulary.filter((v) => !sameTag(v, tag));
+        return (tags, post) => (post.auto ? tags : tags.filter((t) => t !== tag));
       });
     },
 
@@ -220,8 +219,9 @@ export function createWorkspace({ postsDir, rulesPath }) {
         const changes = new Map(
           edits.map(({ file, add = [], remove = [] }) => [file, { add: add.map((t) => nameOf(t)), remove }]),
         );
-        return (tags, file) => {
-          const change = changes.get(file);
+        // 在自动标签的基础上增减，会把结果写进文章，从此以手写为准
+        return (tags, post) => {
+          const change = changes.get(post.file);
           return change ? [...tags.filter((t) => !change.remove.includes(t)), ...change.add] : tags;
         };
       });

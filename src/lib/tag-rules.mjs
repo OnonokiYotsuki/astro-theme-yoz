@@ -3,18 +3,26 @@ import { resolve } from 'node:path';
 import yaml from 'js-yaml';
 
 /**
- * 标签规则（src/data/tags.yml）。站点构建、npm run new 与 npm run tags 共用这一份：
- * - aliases：旧名 -> 正式名，文章里写了旧名也会显示成正式名；
- * - keep / distinct：只影响标签面板的提醒，不影响站点。
+ * 标签规则（src/data/tags.yml）。站点构建、npm run new、标签面板与自动打标签共用这一份，各字段含义见 HEADER。
  *
- * @typedef {{ aliases: Record<string, string[]>, keep: string[], distinct: string[][] }} TagRules
+ * @typedef {{
+ *   minPosts: number,
+ *   vocabulary: string[],
+ *   aliases: Record<string, string[]>,
+ *   keep: string[],
+ *   blocked: string[],
+ *   distinct: string[][],
+ * }} TagRules
  */
 
 const HEADER = `# 标签规则：由「npm run tags」标签面板维护，也可以手动编辑（面板保存时会重写本文件，自己加的注释不会保留）
 #
-# aliases   正式名: [旧名, ...]，文章里写了旧名，网站上会自动显示成正式名（不区分大小写）
-# keep      允许只有一篇文章的标签，面板不再提醒
-# distinct  看着像、其实不是一回事的标签，面板不再建议合并
+# minPosts    文章数达到多少的标签才在网站上显示，不足的先隐藏（1 表示全部显示）
+# vocabulary  自动打标签时可以选的标签；手写过两次以上的标签会自动算进来，不用重复填
+# aliases     正式名: [旧名, ...]，文章里写了旧名，网站上会自动显示成正式名（不区分大小写）
+# keep        只有一篇文章也照常显示的标签，面板不再提醒
+# blocked     自动打标签时不要使用的标签（手写不受影响）
+# distinct    看着像、其实不是一回事的标签，面板不再建议合并
 `;
 
 export function tagRulesPath(rootDir = process.cwd()) {
@@ -30,7 +38,7 @@ function toNames(value) {
 /** @returns {TagRules} */
 export function loadTagRules(filePath = tagRulesPath()) {
   /** @type {TagRules} */
-  const rules = { aliases: {}, keep: [], distinct: [] };
+  const rules = { minPosts: 1, vocabulary: [], aliases: {}, keep: [], blocked: [], distinct: [] };
   if (!existsSync(filePath)) return rules;
 
   /** @type {any} */
@@ -47,7 +55,10 @@ export function loadTagRules(filePath = tagRulesPath()) {
       if (name.trim()) rules.aliases[name.trim()] = toNames(olds);
     }
   }
+  if (Number.isInteger(data.minPosts) && data.minPosts > 0) rules.minPosts = data.minPosts;
+  rules.vocabulary = toNames(data.vocabulary);
   rules.keep = toNames(data.keep);
+  rules.blocked = toNames(data.blocked);
   if (Array.isArray(data.distinct)) {
     rules.distinct = data.distinct.map(toNames).filter((/** @type {string[]} */ group) => group.length > 1);
   }
@@ -56,10 +67,8 @@ export function loadTagRules(filePath = tagRulesPath()) {
 
 /** @param {TagRules} rules */
 export function formatTagRules(rules) {
-  return `${HEADER}\n${yaml.dump(
-    { aliases: rules.aliases, keep: rules.keep, distinct: rules.distinct },
-    { flowLevel: 2, lineWidth: -1 },
-  )}`;
+  const { minPosts, vocabulary, aliases, keep, blocked, distinct } = rules;
+  return `${HEADER}\n${yaml.dump({ minPosts, vocabulary, aliases, keep, blocked, distinct }, { flowLevel: 2, lineWidth: -1 })}`;
 }
 
 /** @param {TagRules} rules */

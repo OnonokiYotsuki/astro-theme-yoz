@@ -198,7 +198,7 @@ function postCard(post) {
   return h('div', { class: 'card' },
     h('div', { class: 'row' },
       h('span', { class: 'title' }, post.title),
-      h('span', { class: 'note num' }, [post.date, post.draft && '草稿'].filter(Boolean).join(' · '))),
+      h('span', { class: 'note num' }, [post.date, post.draft && '草稿', post.auto && '自动标签，修改后以你的为准'].filter(Boolean).join(' · '))),
     h('div', { class: 'row' },
       post.tags.map((tag) => h('span', { class: 'chip' }, tag,
         h('button', { type: 'button', class: 'x', 'aria-label': `从这篇移除 ${tag}`, onclick: () => edit({ remove: [tag] }) }, '×'))),
@@ -278,7 +278,7 @@ function renderInbox() {
         groups: strict.map((g) => ({ from: g.tags.map((t) => t.name), to: choices.get(g.tags.map((t) => t.name).join('\0'))?.target ?? g.tags[0].name })),
       })),
       state.groups.map(groupCard)),
-    state.orphans.length > 0 && section('只有一篇文章的标签', state.orphans.length, null, null, state.orphans.map(orphanCard)),
+    state.orphans.length > 0 && section('只有一篇文章的标签', state.orphans.length, state.minPosts > 1 && `网站上暂不显示，满 ${state.minPosts} 篇自动出现；点「保留」现在就显示。`, null, state.orphans.map(orphanCard)),
     untagged.length > 0 && section('没有标签的文章', untagged.length, null,
       fillable.length > 1 && btn(`给 ${fillable.length} 篇填上推荐标签`, () => run('edit', {
         edits: fillable.map((p) => ({ file: p.file, add: p.suggest.slice(0, 3).map((s) => s.tag) })),
