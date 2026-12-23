@@ -110,15 +110,23 @@ distinct:                 # 看着像、其实不是一回事
 
 ### 自动标签
 
-启用后，文章里不写 `tags`（或留空）就行：推送到 `main` 后，GitHub Actions 会请 Claude 为它选标签，并把结果提交到 `src/data/auto-tags.json`，网站随之更新。不会修改你的 `.md` 文件。
+启用后，文章里不写 `tags`（或留空）就行：推送到 `main` 后，GitHub Actions 会请 AI 为它选标签，并把结果提交到 `src/data/auto-tags.json`，网站随之更新。不会修改你的 `.md` 文件。
 
 **启用**：
 
-1. 在 [Claude Console](https://platform.claude.com/) 创建一个 API 密钥（按用量付费，建议同时设置消费上限）。
-2. 在博客的 GitHub 仓库 Settings → Secrets and variables → Actions 里添加名为 `ANTHROPIC_API_KEY` 的 Secret。
-3. 建议在 Settings → Actions → General 勾选「Allow GitHub Actions to create and approve pull requests」，改动较多时才能自动开 PR。
+1. 准备一个 API 密钥（按用量付费，建议同时设置消费上限），在博客的 GitHub 仓库 Settings → Secrets and variables → Actions 里添加。Claude 和 OpenAI 兼容接口（OpenAI、DeepSeek、通义千问、Kimi、各种中转站等）选一种：
 
-不添加密钥就不会启用。启用后，没有手写标签的公开文章正文会发给 Anthropic；草稿和 Obsidian 的 `%%注释%%` 不会发送。
+   | 名称 | 添加到 | Claude | OpenAI 兼容接口 |
+   | :--- | :--- | :--- | :--- |
+   | `ANTHROPIC_API_KEY` | Secrets | [Claude Console](https://platform.claude.com/) 创建的密钥 | 不填 |
+   | `AUTO_TAGS_API_KEY` | Secrets | 不填 | 服务商给的密钥 |
+   | `AUTO_TAGS_BASE_URL` | Variables | 不填 | 接口地址，如 `https://api.deepseek.com`、`https://api.openai.com/v1` |
+   | `AUTO_TAGS_MODEL` | Variables | 可选，默认 `claude-opus-5-6` | 服务商文档里的模型名 |
+
+   两种都填时使用 OpenAI 兼容接口。
+2. 建议在 Settings → Actions → General 勾选「Allow GitHub Actions to create and approve pull requests」，改动较多时才能自动开 PR。
+
+不添加密钥就不会启用。启用后，没有手写标签的公开文章正文会发给你选的服务商；草稿和 Obsidian 的 `%%注释%%` 不会发送。
 
 **规则**：
 
@@ -128,9 +136,9 @@ distinct:                 # 看着像、其实不是一回事
 - 每篇只选一次，正文长度变化很大时才重选。
 - 不想再看到某个自动标签，在面板里删除它，它会记入 `tags.yml` 的 `blocked`。
 
-**出问题时**：文章照常发布，暂时使用标题里出现的词表标签；失败的文章每天自动重试一次。密钥失效或额度用完时，Actions 会显示失败。一次要改超过 10 篇时不会直接生效，而是推到 `auto-tags-review` 分支并开 PR，合并后才生效。
+**出问题时**：文章照常发布，暂时使用标题里出现的词表标签；失败的文章每天自动重试一次。密钥失效、余额用完或地址填错时，Actions 会显示失败。一次要改超过 10 篇时不会直接生效，而是推到 `auto-tags-review` 分支并开 PR，合并后才生效。
 
-**注意**：自动标签会以仓库所有者的名义往 `main` 提交，所以每次写作前先拉取一次（Obsidian Git 可以开启启动时自动拉取）。默认使用 `claude-opus-5-6`，想换模型就在同一页面的 Variables 里添加 `AUTO_TAGS_MODEL`。
+**注意**：自动标签会以仓库所有者的名义往 `main` 提交，所以每次写作前先拉取一次（Obsidian Git 可以开启启动时自动拉取）。换模型或换服务商不会改动已经选好的标签。
 
 ## 五、支持的扩展 Markdown / Obsidian 语法
 

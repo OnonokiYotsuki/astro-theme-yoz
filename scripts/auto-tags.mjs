@@ -2,13 +2,12 @@
 import { appendFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import Anthropic from '@anthropic-ai/sdk';
 import { autoTagsPath, formatAutoTags, planTags, readAutoTags, readAutoTagsSafely, saveAutoTags } from '../src/lib/auto-tags.mjs';
 import { loadTagRules } from '../src/lib/tag-rules.mjs';
-import { classify, isConfigError } from './auto-tags/classify.mjs';
+import { classify } from './auto-tags/classify.mjs';
+import { createProvider, DEFAULT_MODEL } from './auto-tags/providers.mjs';
 import { readPosts } from './tags/read-posts.mjs';
 
-const DEFAULT_MODEL = 'claude-opus-5-6';
 /** 连续失败这么多篇就停下，多半是服务整体不可用，继续只是浪费时间 */
 const MAX_FAILURES = 3;
 
@@ -19,11 +18,14 @@ const HELP = `
 
 选项：
   --limit 50           一次最多处理多少篇，剩下的留给下一次
+  --minutes 12         最多运行多久，到时间就保存已完成的，剩下的留给下一次
   --reuse 文件.json    先沿用另一份存档里已有的结果（供 GitHub Actions 使用）
   -h, --help           显示本帮助
 
 平时由 .github/workflows/auto-tags.yml 自动运行，不需要手动执行。
-环境变量：ANTHROPIC_API_KEY（密钥）、AUTO_TAGS_MODEL（可选，默认 ${DEFAULT_MODEL}）
+环境变量（二选一）：
+  Claude           ANTHROPIC_API_KEY，可选 AUTO_TAGS_MODEL（默认 ${DEFAULT_MODEL}）
+  OpenAI 兼容接口  AUTO_TAGS_BASE_URL、AUTO_TAGS_API_KEY、AUTO_TAGS_MODEL
 `.trim();
 
 /** 发给 AI 的正文：去掉 Obsidian 的 %%隐藏注释%%，它们不会出现在网站上，也不该外传 */
@@ -45,6 +47,7 @@ async function main() {
     options: {
       'dry-run': { type: 'boolean', default: false },
       limit: { type: 'string', default: '50' },
+      minutes: { type: 'string', default: '12' },
       reuse: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -52,6 +55,9 @@ async function main() {
   if (values.help) return console.log(HELP);
   const limit = Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new Error('--limit 应为正整数');
+  const minutes = Number(values.minutes);
+  if (!(minutes > 0)) throw new Error('--minutes 应为正数');
+  const deadline = Date.now() + minutes * 60_000;
 
   const rules = loadTagRules();
   const savePath = autoTagsPath();
@@ -82,15 +88,19 @@ async function main() {
     return;
   }
 
-  const model = process.env.AUTO_TAGS_MODEL?.trim() || DEFAULT_MODEL;
-  const client = queue.length > 0 ? new Anthropic({ timeout: 90_000, maxRetries: 3 }) : null;
+  const provider = queue.length > 0 ? createProvider(process.env) : null;
+  if (provider) console.log(`[auto-tags] 使用 ${provider.name}`);
   let failures = 0;
   let configError = null;
   for (const post of queue.slice(0, limit)) {
+    if (Date.now() > deadline) {
+      console.warn(`[auto-tags] 已运行 ${minutes} 分钟，剩下的留给下一次`);
+      break;
+    }
     // 每篇都重新计算词表和提名，后面的文章能沿用前面刚提名的写法
     const { vocabulary, pending } = planTags(posts, rules, entries);
     try {
-      const result = await classify(client, post, { vocabulary, pending, rules, model });
+      const result = await classify(provider, post, { vocabulary, pending, rules });
       entries[post.key] = { ...result, chars: post.body.length };
       failures = 0;
       const note = result.proposed.length > 0 ? `（提名：${result.proposed.join('、')}）` : '';
@@ -98,7 +108,7 @@ async function main() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.warn(`::warning::自动标签：《${post.title}》失败，下次运行会重试：${message.replace(/\s+/g, ' ')}`);
-      if (isConfigError(err)) configError = err;
+      if (provider.isConfigError(err)) configError = err;
       if (++failures >= MAX_FAILURES) {
         console.warn(`[auto-tags] 连续 ${MAX_FAILURES} 篇失败，先停在这里`);
         break;

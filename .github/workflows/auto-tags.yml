@@ -1,5 +1,7 @@
 # 为没有手写标签的新文章自动选标签，结果提交到 src/data/auto-tags.json，再由 Vercel 照常构建。
-# 启用方法：在仓库 Settings → Secrets and variables → Actions 添加 ANTHROPIC_API_KEY；不添加则什么都不做。
+# 启用方法：在仓库 Settings → Secrets and variables → Actions 添加以下任意一组；不添加则什么都不做。
+#   Claude：         Secret ANTHROPIC_API_KEY
+#   OpenAI 兼容接口：Secret AUTO_TAGS_API_KEY，Variable AUTO_TAGS_BASE_URL 与 AUTO_TAGS_MODEL
 # 这里出任何问题都不影响网站发布。
 name: 自动标签
 
@@ -25,17 +27,17 @@ concurrency:
 jobs:
   auto-tags:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: 检查是否已配置密钥
         id: setup
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.AUTO_TAGS_API_KEY }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then
+          if [ -n "$API_KEY" ]; then
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
           else
-            echo '::notice::未配置 ANTHROPIC_API_KEY，跳过自动标签'
+            echo '::notice::未配置 ANTHROPIC_API_KEY 或 AUTO_TAGS_API_KEY，跳过自动标签'
           fi
 
       - if: steps.setup.outputs.enabled
@@ -58,6 +60,8 @@ jobs:
         id: tag
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AUTO_TAGS_API_KEY: ${{ secrets.AUTO_TAGS_API_KEY }}
+          AUTO_TAGS_BASE_URL: ${{ vars.AUTO_TAGS_BASE_URL }}
           AUTO_TAGS_MODEL: ${{ vars.AUTO_TAGS_MODEL }}
         run: |
           # 上次改动太多、还在等确认的结果直接沿用，不重复请求
@@ -80,5 +84,5 @@ jobs:
       - name: 密钥、额度或模型配置有问题时提醒
         if: steps.tag.outputs.config_error == 'true'
         run: |
-          echo '::error::AI 接口拒绝了请求，请检查 ANTHROPIC_API_KEY、账户额度和 AUTO_TAGS_MODEL。网站不受影响'
+          echo '::error::AI 接口拒绝了请求，请检查密钥、账户余额、模型名和接口地址；如果只有个别文章失败，可能是文章过长，手写标签即可。网站不受影响'
           exit 1

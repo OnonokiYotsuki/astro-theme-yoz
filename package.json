@@ -52,6 +52,7 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@astrojs/check": "^0.9.4",
     "@types/js-yaml": "^4.0.9",
+    "openai": "^7.82.1",
     "subset-font": "^2.10.0",
     "typescript": "^5.9.3"
   }
